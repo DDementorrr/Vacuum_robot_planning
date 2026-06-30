@@ -1,0 +1,20 @@
+# Catkin and colcon build outputs
+build/
+devel/
+install/
+log/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# ROS runtime data
+*.bag.active
+*.log
+
+# Editor and local machine files
+.vscode/
+.idea/
+*.swp
+*~
+

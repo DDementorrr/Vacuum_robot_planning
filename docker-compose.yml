@@ -1,0 +1,50 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dev
+    image: vacuum-robot-planning:dev
+    network_mode: host
+    privileged: true
+    environment:
+      DISPLAY: ${DISPLAY}
+      QT_X11_NO_MITSHM: "1"
+      XAUTHORITY: /root/.Xauthority
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: all
+    volumes:
+      - ./docker:/root/docker:ro
+      - ./slam_ws:/root/slam_ws
+      - ./adhesion_robot_ws:/root/adhesion_robot_ws
+      - ./px4:/root/px4
+      - ./simulation:/root/simulation
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ${XAUTHORITY:-$HOME/.Xauthority}:/root/.Xauthority:ro
+    working_dir: /root
+    stdin_open: true
+    tty: true
+
+  nx:
+    profiles:
+      - nx
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.nx
+    image: vacuum-robot-planning:nx
+    network_mode: host
+    privileged: true
+    environment:
+      DISPLAY: ${DISPLAY}
+      QT_X11_NO_MITSHM: "1"
+      XAUTHORITY: /root/.Xauthority
+    volumes:
+      - ./docker:/root/docker:ro
+      - ./slam_ws:/root/slam_ws
+      - ./adhesion_robot_ws:/root/adhesion_robot_ws
+      - ./px4:/root/px4
+      - ./simulation:/root/simulation
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ${XAUTHORITY:-$HOME/.Xauthority}:/root/.Xauthority:ro
+    working_dir: /root
+    stdin_open: true
+    tty: true

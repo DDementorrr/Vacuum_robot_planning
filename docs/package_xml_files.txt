@@ -1,0 +1,3 @@
+/home/nvidia/Vacuum_robot_planning/adhesion_robot_ws/src/adhesion_robot_rc_control/package.xml
+/home/nvidia/Vacuum_robot_planning/slam_ws/src/Point-LIO/package.xml
+/home/nvidia/Vacuum_robot_planning/slam_ws/src/livox_ros_driver2-master/package.xml

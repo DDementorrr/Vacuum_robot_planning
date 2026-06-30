@@ -1,0 +1,8 @@
+ROSLISP_PACKAGE_DIRECTORIES=/home/nvidia/slam_ws/devel/share/common-lisp
+ROS_DISTRO=noetic
+ROS_ETC_DIR=/opt/ros/noetic/etc/ros
+ROS_MASTER_URI=http://localhost:11311
+ROS_PACKAGE_PATH=/home/nvidia/slam_ws/src:/opt/ros/noetic/share
+ROS_PYTHON_VERSION=3
+ROS_ROOT=/opt/ros/noetic/share/ros
+ROS_VERSION=1
