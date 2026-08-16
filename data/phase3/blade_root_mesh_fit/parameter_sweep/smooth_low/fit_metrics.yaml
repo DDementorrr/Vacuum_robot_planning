@@ -1,0 +1,30 @@
+input: simulation_ws/src/vacuum_robot_simulation/models/wind_turbine_blade_root/meshes/WindTurbine_Blade_Root.STL
+input_type: mesh
+points:
+  input: 9786
+  cropped: 30000
+  filtered: 30000
+  smoothed: 0
+pca_axis: [0.99644893, 0.08284137, -0.01506498]
+fit:
+  interior_smoothness: 0.01000000
+  interior_weight: 1.00000000
+  boundary_smoothness: 0.10000000
+  boundary_weight: 0.00000000
+  uv_resolution: 50
+  mesh_resolution: 80
+closed_side:
+  overlap_degrees: 15.00000000
+  patches:
+    - id: patch_0
+      points: 16137
+      rms_error_m: 0.11835656
+      max_error_m: 0.27866897
+    - id: patch_1
+      points: 16692
+      rms_error_m: 0.12445765
+      max_error_m: 0.30560887
+seam:
+  approximate_rms_error_m: 0.07297954
+  approximate_max_error_m: 0.27795663
+  samples: 2829

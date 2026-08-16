@@ -1,0 +1,26 @@
+input: data/phase3/blade_root/blade_root_filtered.pcd
+input_type: pcd
+points:
+  input: 125827
+  cropped: 125827
+  filtered: 125827
+  smoothed: 0
+pca_axis: [0.94779557, -0.28875223, -0.13529922]
+fit:
+  interior_smoothness: 0.10000000
+  interior_weight: 1.00000000
+  boundary_smoothness: 0.10000000
+  boundary_weight: 0.00000000
+  uv_resolution: 30
+  mesh_resolution: 40
+closed_side:
+  overlap_degrees: 0.00000000
+  patches:
+    - id: patch_0
+      points: 125827
+      rms_error_m: 0.29173045
+      max_error_m: 0.97053927
+seam:
+  approximate_rms_error_m: 0.00000000
+  approximate_max_error_m: 0.00000000
+  samples: 0

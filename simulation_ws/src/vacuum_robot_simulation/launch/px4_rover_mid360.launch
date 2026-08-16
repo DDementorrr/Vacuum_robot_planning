@@ -1,0 +1,69 @@
+<?xml version="1.0"?>
+<launch>
+  <env name="GAZEBO_PLUGIN_PATH"
+       value="$(find livox_laser_simulation)/../../devel/lib:$(optenv GAZEBO_PLUGIN_PATH)"/>
+  <env name="GAZEBO_MODEL_PATH"
+       value="$(find livox_laser_simulation)/models:$(find vacuum_robot_simulation)/models:$(optenv GAZEBO_MODEL_PATH)"/>
+
+  <arg name="gui" default="true"/>
+  <arg name="pointlio" default="false"/>
+  <arg name="rviz" default="false"/>
+  <arg name="adhesion" default="false"/>
+  <arg name="validate_motion" default="false"/>
+  <arg name="paused" default="false"/>
+  <arg name="world" default="$(find vacuum_robot_simulation)/worlds/mid360_validation.world"/>
+  <arg name="fcu_url" default="udp://:14540@localhost:14557"/>
+  <arg name="x" default="0"/>
+  <arg name="y" default="0"/>
+  <arg name="z" default="0.25"/>
+  <arg name="roll" default="0"/>
+  <arg name="pitch" default="0"/>
+  <arg name="yaw" default="0"/>
+
+  <param name="/simulation/adhesion/initially_enabled" value="$(arg adhesion)"/>
+
+  <include file="$(find px4)/launch/posix_sitl.launch">
+    <arg name="vehicle" value="r1_rover_mid360"/>
+    <arg name="sdf" value="$(find vacuum_robot_simulation)/models/r1_rover_mid360/model.sdf"/>
+    <arg name="world" value="$(arg world)"/>
+    <arg name="x" value="$(arg x)"/>
+    <arg name="y" value="$(arg y)"/>
+    <arg name="z" value="$(arg z)"/>
+    <arg name="R" value="$(arg roll)"/>
+    <arg name="P" value="$(arg pitch)"/>
+    <arg name="Y" value="$(arg yaw)"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="paused" value="$(arg paused)"/>
+    <arg name="interactive" value="false"/>
+  </include>
+
+  <include file="$(find mavros)/launch/px4.launch">
+    <arg name="fcu_url" value="$(arg fcu_url)"/>
+    <arg name="gcs_url" value=""/>
+  </include>
+
+  <node pkg="vacuum_robot_simulation" type="mid360_message_adapter"
+        name="mid360_message_adapter" output="screen"/>
+  <node pkg="tf" type="static_transform_publisher" name="base_to_mid360_tf"
+        args="0.011 0.02329 0.4 0 0.78539816339 0 base_link livox_frame 100"/>
+  <node pkg="tf" type="static_transform_publisher" name="pointlio_body_to_base_tf"
+        args="0 0 0 0 0 0 body base_link 100"/>
+
+  <group if="$(arg pointlio)">
+    <include file="$(find point_lio)/launch/mapping_mid360_sim.launch">
+      <arg name="rviz" value="false"/>
+    </include>
+  </group>
+
+  <group if="$(arg rviz)">
+    <node pkg="rviz" type="rviz" name="rviz"
+          args="-d $(find vacuum_robot_simulation)/config/mid360_sim.rviz"/>
+  </group>
+
+  <node if="$(arg validate_motion)" pkg="vacuum_robot_simulation"
+        type="validate_rover_motion.py" name="validate_rover_motion"
+        output="screen" required="false">
+    <param name="throttle_offset" value="100"/>
+    <param name="duration" value="1.0"/>
+  </node>
+</launch>

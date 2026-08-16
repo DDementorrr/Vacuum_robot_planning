@@ -1,80 +1,75 @@
-#include <ros/ros.h>
+#include <cmath>
+#include <string>
+
 #include <geometry_msgs/PoseStamped.h>
 #include <nav_msgs/Odometry.h>
-#include <Eigen/Eigen>
- 
- 
-Eigen::Vector3d p_mav;
-Eigen::Quaterniond q_mav;
- 
-ros::Publisher pose_pub;
- 
+#include <ros/ros.h>
+#include <tf2/LinearMath/Matrix3x3.h>
 #include <tf2/LinearMath/Quaternion.h>
+#include <tf2/LinearMath/Vector3.h>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.h>
 
-void odom_callback(const nav_msgs::Odometry::ConstPtr &msg)
-{
-    geometry_msgs::PoseStamped vision;
-    vision.header.frame_id = "world";
+class OdomToMavros {
+ public:
+  OdomToMavros() : private_nh_("~") {
+    private_nh_.param<std::string>("input_odom_topic", input_topic_, "/aft_mapped_to_init");
+    private_nh_.param<std::string>("vision_pose_topic", output_topic_, "/mavros/vision_pose/pose");
+    private_nh_.param<std::string>("output_frame_id", output_frame_id_, "world");
+    private_nh_.param("correction_roll", correction_roll_, 0.0);
+    private_nh_.param("correction_pitch", correction_pitch_, M_PI / 8.0);
+    private_nh_.param("correction_yaw", correction_yaw_, M_PI);
+    private_nh_.param("rotate_position", rotate_position_, false);
 
-    // ---- 位置直接复制 ----
-    vision.pose.position.x = msg->pose.pose.position.x;
-    vision.pose.position.y = msg->pose.pose.position.y;
-    vision.pose.position.z = msg->pose.pose.position.z;
+    correction_.setRPY(correction_roll_, correction_pitch_, correction_yaw_);
+    correction_.normalize();
 
-    // ---- 姿态：先绕Z轴旋转180°，再绕X轴向下旋转22.5° ----
-    tf2::Quaternion q_orig, q_z, q_x, q_rot, q_final;
+    publisher_ = nh_.advertise<geometry_msgs::PoseStamped>(output_topic_, 10);
+    subscriber_ = nh_.subscribe(input_topic_, 100, &OdomToMavros::callback, this);
+    ROS_INFO_STREAM("Odometry correction RPY: [" << correction_roll_ << ", "
+                    << correction_pitch_ << ", " << correction_yaw_ << "] rad");
+  }
 
-    // 从 msg 获取原始四元数
-    tf2::fromMsg(msg->pose.pose.orientation, q_orig);
+ private:
+  void callback(const nav_msgs::Odometry::ConstPtr& input) {
+    geometry_msgs::PoseStamped output;
+    output.header.stamp = input->header.stamp.isZero() ? ros::Time::now() : input->header.stamp;
+    output.header.frame_id = output_frame_id_;
 
-    // 绕Z轴旋转180° (yaw = π)
-    q_z.setRPY(0, 0, M_PI);
+    tf2::Vector3 position(input->pose.pose.position.x,
+                          input->pose.pose.position.y,
+                          input->pose.pose.position.z);
+    if (rotate_position_) {
+      position = tf2::Matrix3x3(correction_) * position;
+    }
+    output.pose.position.x = position.x();
+    output.pose.position.y = position.y();
+    output.pose.position.z = position.z();
 
-    // 绕Y轴向下旋转22.5° (roll = π/8)
-    q_x.setRPY(0, M_PI/8, 0);
+    tf2::Quaternion input_orientation;
+    tf2::fromMsg(input->pose.pose.orientation, input_orientation);
+    tf2::Quaternion output_orientation = correction_ * input_orientation;
+    output_orientation.normalize();
+    output.pose.orientation = tf2::toMsg(output_orientation);
+    publisher_.publish(output);
+  }
 
-    // 先执行Z，再执行Y
-    q_rot = q_z * q_x;
+  ros::NodeHandle nh_;
+  ros::NodeHandle private_nh_;
+  ros::Publisher publisher_;
+  ros::Subscriber subscriber_;
+  std::string input_topic_;
+  std::string output_topic_;
+  std::string output_frame_id_;
+  double correction_roll_;
+  double correction_pitch_;
+  double correction_yaw_;
+  bool rotate_position_;
+  tf2::Quaternion correction_;
+};
 
-    // 应用复合旋转到原始姿态
-    q_final = q_rot * q_orig;
-    q_final.normalize();
-
-    // 转回 geometry_msgs::Quaternion
-    vision.pose.orientation = tf2::toMsg(q_final);
-
-    // ---- 发布 ----
-    vision.header.stamp = ros::Time::now();
-    pose_pub.publish(vision);
-
-    // ---- 调试输出 ----
-    // ROS_INFO("pos: [%.3f, %.3f, %.3f]", 
-    //     vision.pose.position.x,
-    //     vision.pose.position.y,
-    //     vision.pose.position.z);
+int main(int argc, char** argv) {
+  ros::init(argc, argv, "odom_to_mavros");
+  OdomToMavros converter;
+  ros::spin();
+  return 0;
 }
- 
- 
-int main(int argc, char **argv)
-{
-    ros::init(argc, argv, "odom_to_mavros");
-    ros::NodeHandle nh;
-    ros::NodeHandle pnh("~");
- 
-    std::string input_odom_topic;
-    std::string vision_pose_topic;
-    pnh.param<std::string>("input_odom_topic", input_odom_topic, "/aft_mapped_to_init");
-    pnh.param<std::string>("vision_pose_topic", vision_pose_topic, "/mavros/vision_pose/pose");
-
-    ros::Subscriber slam_sub = nh.subscribe<nav_msgs::Odometry>(input_odom_topic, 100, odom_callback);
-
-    pose_pub = nh.advertise<geometry_msgs::PoseStamped>(vision_pose_topic, 10);
-    
-    // while(ros::ok())
-    ros::spin();
-
- 
-    return 0;
-}
-

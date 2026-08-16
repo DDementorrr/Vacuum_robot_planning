@@ -1,0 +1,15 @@
+coordinate_frame: odom
+input: data/phase2/blade_full.pcd
+points:
+  input: 287291
+  cropped: 137018
+  filtered: 125827
+  smoothed: 125812
+  triangles: 245619
+bounds:
+  min: [0.007842, -2.540012, 1.499832]
+  max: [9.999947, 3.203511, 6.498884]
+pca:
+  centroid: [4.356573, 0.029513, 3.344777]
+  eigenvalues: [1.739996, 3.158124, 8.276778]
+  principal_axis: [0.947796, -0.288752, -0.135299]

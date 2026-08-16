@@ -1,0 +1,6 @@
+# Transform convention: parent <- child, position in metres, RPY in radians.
+parent_frame: base_link
+child_frame: livox_frame
+translation: [0.011, 0.02329, 0.4]
+rotation_rpy: [0.0, 0.78539816339, 0.0]
+source: simulation-only mount derived from slam_ws/src/Point-LIO/config/mid360.yaml

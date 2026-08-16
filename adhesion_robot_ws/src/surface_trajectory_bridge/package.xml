@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>surface_trajectory_bridge</name>
+  <version>0.1.0</version>
+  <description>将离线曲面轨迹 CSV 发布为 ROS Path 和逐点参考位姿。</description>
+
+  <maintainer email="ww@example.com">ww</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>rospy</depend>
+  <depend>std_msgs</depend>
+
+  <export/>
+</package>

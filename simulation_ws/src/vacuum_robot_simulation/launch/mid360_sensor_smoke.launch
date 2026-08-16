@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<launch>
+  <env name="GAZEBO_PLUGIN_PATH"
+       value="$(find livox_laser_simulation)/../../devel/lib:$(optenv GAZEBO_PLUGIN_PATH)"/>
+  <env name="GAZEBO_MODEL_PATH"
+       value="$(find livox_laser_simulation)/models:$(find vacuum_robot_simulation)/models:$(optenv GAZEBO_MODEL_PATH)"/>
+
+  <arg name="gui" default="false"/>
+  <arg name="paused" default="false"/>
+  <arg name="world" default="$(find vacuum_robot_simulation)/worlds/mid360_validation.world"/>
+
+  <param name="/simulation/adhesion/initially_enabled" value="false"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(arg world)"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="paused" value="$(arg paused)"/>
+    <arg name="use_sim_time" value="true"/>
+  </include>
+
+  <node pkg="gazebo_ros" type="spawn_model" name="spawn_r1_rover_mid360"
+        args="-sdf -file $(find vacuum_robot_simulation)/models/r1_rover_mid360/model.sdf -model r1_rover_mid360 -x 0 -y 0 -z 0.08"/>
+
+  <node pkg="vacuum_robot_simulation" type="mid360_message_adapter"
+        name="mid360_message_adapter" output="screen">
+    <param name="input_topic" value="/sim/livox/lidar_raw"/>
+    <param name="output_topic" value="/livox/lidar"/>
+    <param name="frame_id" value="livox_frame"/>
+  </node>
+
+  <node pkg="tf" type="static_transform_publisher" name="base_to_mid360_tf"
+        args="0.011 0.02329 0.4 0 0.78539816339 0 base_link livox_frame 100"/>
+</launch>

@@ -9,12 +9,37 @@ __pycache__/
 *.py[cod]
 
 # ROS runtime data
+.catkin_workspace
+*.bag
 *.bag.active
+*.lvx
+*.mcap
 *.log
+.ros/
+
+# Local point-cloud and reconstruction products
+data/**/*.pcd
+data/**/*.vtk
+data/**/*.stl
+data/**/uv_grid.csv
+data/**/uv_scan_path.csv
+data/**/trajectory_*.csv
+data/**/surface_frame.yaml
+data/**/轨迹生成验证报告.md
+
+# Standalone surface fitting build products
+surface_fitting/build*/
+surface_fitting/output/
+surface_fitting_adapter/build/
+surface_trajectory_planner/build/
+
+# External dependencies and machine-local prefixes
+third_party/pcl-*/
+.cache/
+.local/
 
 # Editor and local machine files
 .vscode/
 .idea/
 *.swp
 *~
-

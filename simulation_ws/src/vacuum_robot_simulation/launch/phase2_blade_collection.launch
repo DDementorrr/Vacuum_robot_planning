@@ -1,0 +1,69 @@
+<?xml version="1.0"?>
+<launch>
+  <env name="GAZEBO_PLUGIN_PATH"
+       value="$(find livox_laser_simulation)/../../devel/lib:$(optenv GAZEBO_PLUGIN_PATH)"/>
+  <env name="GAZEBO_MODEL_PATH"
+       value="$(find livox_laser_simulation)/models:$(find vacuum_robot_simulation)/models:$(optenv GAZEBO_MODEL_PATH)"/>
+
+  <arg name="gui" default="true"/>
+  <arg name="rviz" default="false"/>
+  <arg name="paused" default="false"/>
+  <arg name="collect" default="true"/>
+  <arg name="adhesion" default="true"/>
+  <arg name="world" default="$(find vacuum_robot_simulation)/worlds/blade_collection.world"/>
+  <arg name="model_file" default="$(find vacuum_robot_simulation)/models/r1_rover_mid360_drive/model.sdf"/>
+  <arg name="model_name" default="r1_rover_mid360_drive"/>
+  <arg name="spawn_x" default="1.0"/>
+  <arg name="spawn_y" default="0.0"/>
+  <arg name="spawn_z" default="6.5"/>
+  <arg name="spawn_yaw" default="1.57079632679"/>
+  <arg name="pcd_path"
+       default="$(find vacuum_robot_simulation)/../../../data/phase2/blade_full.pcd"/>
+  <arg name="voxel_leaf_size" default="0.03"/>
+  <arg name="use_roi" default="false"/>
+  <arg name="roi_min_x" default="-0.2"/>
+  <arg name="roi_max_x" default="60.6"/>
+  <arg name="roi_min_y" default="-2.85"/>
+  <arg name="roi_max_y" default="4.95"/>
+  <arg name="roi_min_z" default="1.4"/>
+  <arg name="roi_max_z" default="6.6"/>
+
+  <param name="/simulation/adhesion/initially_enabled" value="$(arg adhesion)"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(arg world)"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="paused" value="$(arg paused)"/>
+    <arg name="use_sim_time" value="true"/>
+  </include>
+
+  <node pkg="gazebo_ros" type="spawn_model" name="spawn_r1_rover_mid360"
+        args="-sdf -file $(arg model_file) -model $(arg model_name) -x $(arg spawn_x) -y $(arg spawn_y) -z $(arg spawn_z) -R 0.0 -P 0.0 -Y $(arg spawn_yaw)"/>
+
+  <node pkg="vacuum_robot_simulation" type="mid360_message_adapter"
+        name="mid360_message_adapter" output="screen"/>
+  <node pkg="tf" type="static_transform_publisher" name="base_to_mid360_tf"
+        args="0.011 0.02329 0.4 0 0.78539816339 0 base_link livox_frame 100"/>
+
+  <node if="$(arg collect)" pkg="vacuum_robot_simulation"
+        type="mid360_cloud_collector" name="mid360_cloud_collector" output="screen">
+    <param name="input_topic" value="/livox/lidar/pointcloud"/>
+    <param name="target_frame" value="odom"/>
+    <param name="output_path" value="$(arg pcd_path)"/>
+    <param name="voxel_leaf_size" value="$(arg voxel_leaf_size)"/>
+    <param name="minimum_range" value="0.3"/>
+    <param name="use_roi" value="$(arg use_roi)"/>
+    <param name="roi_min_x" value="$(arg roi_min_x)"/>
+    <param name="roi_max_x" value="$(arg roi_max_x)"/>
+    <param name="roi_min_y" value="$(arg roi_min_y)"/>
+    <param name="roi_max_y" value="$(arg roi_max_y)"/>
+    <param name="roi_min_z" value="$(arg roi_min_z)"/>
+    <param name="roi_max_z" value="$(arg roi_max_z)"/>
+    <param name="autosave_on_shutdown" value="true"/>
+  </node>
+
+  <group if="$(arg rviz)">
+    <node pkg="rviz" type="rviz" name="rviz"
+          args="-d $(find vacuum_robot_simulation)/config/phase2_collection.rviz"/>
+  </group>
+</launch>

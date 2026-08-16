@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="rviz" default="true"/>
+  <arg name="output_path" default="$(env HOME)/vacuum_robot_data/registered_cloud.pcd"/>
+  <arg name="voxel_leaf_size" default="0.02"/>
+  <arg name="autosave_on_shutdown" default="true"/>
+
+  <include file="$(find point_lio)/launch/mapping_mid360.launch">
+    <arg name="rviz" value="$(arg rviz)"/>
+  </include>
+
+  <node pkg="vacuum_robot_data_collection" type="registered_cloud_collector"
+        name="registered_cloud_collector" output="screen">
+    <param name="input_topic" value="/cloud_registered"/>
+    <param name="output_path" value="$(arg output_path)"/>
+    <param name="voxel_leaf_size" value="$(arg voxel_leaf_size)"/>
+    <param name="autosave_on_shutdown" value="$(arg autosave_on_shutdown)"/>
+  </node>
+</launch>

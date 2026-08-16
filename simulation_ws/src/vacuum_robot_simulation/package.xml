@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>vacuum_robot_simulation</name>
+  <version>0.1.0</version>
+  <description>风机叶片 MID360 点云采集、Gazebo 直接运动和 PX4 封存集成。</description>
+  <maintainer email="maintainer@example.invalid">Vacuum Robot Planning maintainers</maintainer>
+  <license>Proprietary</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <depend>gazebo_ros</depend>
+  <depend>gazebo_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>livox_laser_simulation</depend>
+  <depend>livox_ros_driver2</depend>
+  <depend>mavros</depend>
+  <depend>mavros_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>pcl_conversions</depend>
+  <depend>pcl_ros</depend>
+  <depend>roscpp</depend>
+  <depend>rospy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>tf</depend>
+
+  <export>
+    <gazebo_ros gazebo_model_path="${prefix}/models"/>
+  </export>
+</package>

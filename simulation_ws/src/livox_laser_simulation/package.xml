@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>livox_laser_simulation</name>
+  <version>0.1.0</version>
+  <description>Gazebo Classic Livox MID360 simulation plugin.</description>
+  <maintainer email="maintainer@example.invalid">Vacuum Robot Planning maintainers</maintainer>
+  <license>Upstream license not declared</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <depend>message_generation</depend>
+  <depend>message_runtime</depend>
+  <depend>roscpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>tf</depend>
+  <build_depend>gazebo_dev</build_depend>
+  <exec_depend>gazebo_ros</exec_depend>
+
+  <export>
+    <gazebo_ros plugin_path="${prefix}/../../devel/lib" gazebo_model_path="${prefix}/models"/>
+  </export>
+</package>

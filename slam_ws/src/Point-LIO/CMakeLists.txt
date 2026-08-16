@@ -52,6 +52,8 @@ find_package(catkin REQUIRED COMPONENTS
   std_msgs
   pcl_ros
   tf
+  tf2
+  tf2_geometry_msgs
   livox_ros_driver2
   message_generation
   eigen_conversions
