@@ -1,6 +1,5 @@
 #include <boost/filesystem.hpp>
 #include <pcl/common/point_tests.h>
-#include <pcl/filters/voxel_grid.h>
 #include <pcl/io/pcd_io.h>
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
@@ -17,7 +16,6 @@ class RegisteredCloudCollector {
   RegisteredCloudCollector() : private_nh_("~"), cloud_(new Cloud()) {
     private_nh_.param<std::string>("input_topic", input_topic_, "/cloud_registered");
     private_nh_.param<std::string>("output_path", output_path_, "registered_cloud.pcd");
-    private_nh_.param("voxel_leaf_size", voxel_leaf_size_, 0.02);
     private_nh_.param("autosave_on_shutdown", autosave_on_shutdown_, true);
     subscriber_ = nh_.subscribe(input_topic_, 10, &RegisteredCloudCollector::callback, this);
     preview_publisher_ = private_nh_.advertise<sensor_msgs::PointCloud2>("cloud", 1, true);
@@ -69,22 +67,13 @@ class RegisteredCloudCollector {
     publishPreview(message->header);
   }
 
-  Cloud::Ptr filteredCopy() const {
+  Cloud::Ptr snapshot() const {
     Cloud::Ptr source(new Cloud());
     {
       std::lock_guard<std::mutex> lock(mutex_);
       *source = *cloud_;
     }
-    if (source->empty() || voxel_leaf_size_ <= 0.0) {
-      return source;
-    }
-    Cloud::Ptr output(new Cloud());
-    pcl::VoxelGrid<Point> voxel;
-    voxel.setInputCloud(source);
-    const float leaf = static_cast<float>(voxel_leaf_size_);
-    voxel.setLeafSize(leaf, leaf, leaf);
-    voxel.filter(*output);
-    return output;
+    return source;
   }
 
   void publishPreview(const std_msgs::Header& header) {
@@ -92,13 +81,13 @@ class RegisteredCloudCollector {
       return;
     }
     sensor_msgs::PointCloud2 output;
-    pcl::toROSMsg(*filteredCopy(), output);
+    pcl::toROSMsg(*snapshot(), output);
     output.header = header;
     preview_publisher_.publish(output);
   }
 
   bool save(std::string& message) const {
-    const Cloud::Ptr output = filteredCopy();
+    const Cloud::Ptr output = snapshot();
     if (output->empty()) {
       message = "尚未收到有效点云";
       return false;
@@ -162,7 +151,6 @@ class RegisteredCloudCollector {
   std::string input_topic_;
   std::string output_path_;
   std::string frame_id_;
-  double voxel_leaf_size_{0.02};
   bool autosave_on_shutdown_{true};
   std::size_t scan_count_{0};
 };
