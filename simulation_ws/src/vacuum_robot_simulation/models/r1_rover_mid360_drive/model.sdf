@@ -527,7 +527,8 @@
       <parent>base_link</parent>
       <child>livox_frame</child>
     </joint>
-    <static>0</static>
+    <!-- Phase 2 位置采集模式：模型不参与接触动力学，由 Pose 话题直接驱动。 -->
+    <static>1</static>
     <plugin name='adhesion_force' filename='libadhesion_force_plugin.so'>
       <link_name>base_link</link_name>
       <force_n>600.0</force_n>
@@ -537,6 +538,9 @@
     </plugin>
     <plugin name='direct_kinematic_drive' filename='libdirect_kinematic_drive_plugin.so'>
       <command_topic>/simulation/rover/cmd_vel</command_topic>
+      <pose_command_topic>/simulation/rover/pose_cmd</pose_command_topic>
+      <pose_command_enabled>true</pose_command_enabled>
+      <pose_command_timeout>1.0</pose_command_timeout>
       <odometry_topic>/simulation/rover/odom</odometry_topic>
       <odometry_frame>odom</odometry_frame>
       <base_frame>base_link</base_frame>

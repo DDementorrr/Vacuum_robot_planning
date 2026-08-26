@@ -50,7 +50,7 @@ Visualization Manager:
       Selectable: true
       Size (Pixels): 2
       Style: Points
-      Topic: /mid360_cloud_collector/cloud
+      Topic: /raw_cloud_collector/cloud
       Unreliable: false
       Use Fixed Frame: true
       Use rainbow: false

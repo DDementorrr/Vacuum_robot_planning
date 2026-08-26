@@ -5,8 +5,10 @@
   <arg name="paused" default="false"/>
   <arg name="collect" default="true"/>
   <arg name="adhesion" default="true"/>
+  <arg name="use_message_time" default="true"/>
+  <arg name="allow_latest_tf_fallback" default="false"/>
+  <arg name="tf_wait_timeout" default="0.02"/>
   <arg name="pcd_path" default="$(find vacuum_robot_simulation)/../../../data/phase2/blade_root.pcd"/>
-  <arg name="voxel_leaf_size" default="0.03"/>
 
   <include file="$(find vacuum_robot_simulation)/launch/phase2_blade_collection.launch">
     <arg name="gui" value="$(arg gui)"/>
@@ -14,6 +16,9 @@
     <arg name="paused" value="$(arg paused)"/>
     <arg name="collect" value="$(arg collect)"/>
     <arg name="adhesion" value="$(arg adhesion)"/>
+    <arg name="use_message_time" value="$(arg use_message_time)"/>
+    <arg name="allow_latest_tf_fallback" value="$(arg allow_latest_tf_fallback)"/>
+    <arg name="tf_wait_timeout" value="$(arg tf_wait_timeout)"/>
     <arg name="world" value="$(find vacuum_robot_simulation)/worlds/blade_root_collection.world"/>
     <arg name="model_file" value="$(find vacuum_robot_simulation)/models/r1_rover_mid360/model.sdf"/>
     <arg name="model_name" value="r1_rover_mid360"/>
@@ -22,7 +27,5 @@
     <arg name="spawn_z" value="6.5"/>
     <arg name="spawn_yaw" value="1.57079632679"/>
     <arg name="pcd_path" value="$(arg pcd_path)"/>
-    <arg name="voxel_leaf_size" value="$(arg voxel_leaf_size)"/>
-    <arg name="roi_max_x" value="10.2"/>
   </include>
 </launch>

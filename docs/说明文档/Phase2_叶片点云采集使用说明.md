@@ -1,17 +1,57 @@
 # Phase 2 叶片全局点云采集
 
+## 0. 2026-08-17 当前入口
+
+此前文档中的 `mid360_cloud_collector`、在线 ROI、保存时体素降采样和仅靠 WASD 的平面
+运动属于历史实现。本节之后的当前入口以本轮修复为准：
+
+- 仿真节点为 `raw_cloud_collector`，只累积并保存经过真值 TF 变换的原始点云；
+- 小车模型为静态位置采集模型，新增 `/simulation/rover/pose_cmd`，允许直接改变世界坐标的
+  `x/y/z` 和航向；
+- 使用 `rover_pose_scan.py` 进行三维包络扫描，忽略动力学，不因点云结果缺失而停止；
+- 地面、车体和其它冗余点在 `surface_fitting_adapter` 离线剔除，方法见
+  [点云冗余剔除说明](Phase2_点云冗余剔除方法与使用说明.md)。
+
+启动并执行三维采集：
+
+```bash
+cd /home/ww/Projects/Vacuum_robot_planning
+source scripts/setup_collection_env.bash
+roslaunch vacuum_robot_simulation phase2_blade_root_surface_collection.launch \
+  gui:=true rviz:=true collect:=true \
+  pcd_path:=$PWD/data/phase2/blade_root_raw_2026-08-17.pcd
+```
+
+另开终端：
+
+```bash
+source scripts/setup_collection_env.bash
+rosrun vacuum_robot_simulation rover_pose_scan.py \
+  _speed:=0.15 _dwell:=0.5 _publish_rate:=50 \
+  _x_min:=0.5 _x_max:=14.5 _x_step:=0.25 \
+  _y_front:=-3.0 _y_back:=4.5 _y_step:=0.25 \
+  _z_low:=1.8 _z_high:=6.8 _z_step:=0.25
+```
+
+保存原始点云：
+
+```bash
+rosservice call /raw_cloud_collector/status
+rosservice call /raw_cloud_collector/save
+```
+
 ## 当前决策
 
 Phase 2 的目标是尽快形成可供去噪、轴线提取和曲面拟合使用的完整 PCD。当前使用
 Gazebo 直接运动链路，不经过 PX4、MAVROS 或 Point-LIO：
 
 ```text
-/simulation/rover/cmd_vel
-  -> direct_kinematic_drive_plugin
+/simulation/rover/pose_cmd
+  -> direct_kinematic_drive_plugin（静态位置模式）
   -> /simulation/rover/odom + odom -> base_link TF
 
 /livox/lidar/pointcloud + odom -> livox_frame TF
-  -> mid360_cloud_collector
+  -> raw_cloud_collector
   -> data/phase2/blade_full.pcd
 ```
 
@@ -53,19 +93,47 @@ roslaunch vacuum_robot_simulation phase2_blade_root_surface_collection.launch \
 | 小车初始朝向 | `base_link +X` 指向世界 `+Y` |
 | 吸附力 | `base_link -Z` 方向 `600 N` |
 | 直接控制话题 | `/simulation/rover/cmd_vel` |
+| 三维位置话题 | `/simulation/rover/pose_cmd` |
 | 实时点云 | `/livox/lidar/pointcloud` |
-| 累积点云 | `/mid360_cloud_collector/cloud` |
+| 累积原始点云 | `/raw_cloud_collector/cloud` |
 | 默认 PCD | `data/phase2/blade_root_surface.pcd` |
-| 保存体素 | `0.03 m` |
+| 在线点云剔除 | 无；统一由 adapter 离线处理 |
+| 扫描运动方式 | waypoint 间恒速插值，不直接跳变 |
+| 推荐扫描速度 | `0.15 m/s`；仍有重影时先降至 `0.08 m/s` |
+| waypoint 驻留 | `0.5 s`，约覆盖 5 帧 10 Hz 扫描 |
+| 位姿发布频率 | `50 Hz` |
+| 点云注册 TF | 优先使用雷达消息时间，默认不回退最新 TF |
 
-自定义输出位置或体素尺寸：
+自定义原始输出位置：
 
 ```bash
 roslaunch vacuum_robot_simulation phase2_blade_root_surface_collection.launch \
-  pcd_path:=/绝对路径/blade_root.pcd voxel_leaf_size:=0.02
+  pcd_path:=/绝对路径/blade_root_raw.pcd \
+  use_message_time:=true \
+  allow_latest_tf_fallback:=false \
+  tf_wait_timeout:=0.02
 ```
 
-## WASD 驱动
+### 运动与时间同步参数
+
+自动建图时不要让小车在相邻位置点之间直接跳变。旧模式的 `0.5 m` 步长和 `0.15 s`
+驻留相当于约 `3.3 m/s` 的瞬时运动，容易使连续扫描帧出现重影。当前脚本在两个
+waypoint 之间按恒定速度插值，并在每个 waypoint 停留一段时间。推荐参数为：
+
+```bash
+rosrun vacuum_robot_simulation rover_pose_scan.py \
+  _speed:=0.15 _dwell:=0.5 _publish_rate:=50 \
+  _x_step:=0.25 _y_step:=0.25 _z_step:=0.25
+```
+
+`dwell` 用来让 MID360 完成若干完整扫描帧，但不能替代连续运动和 TF 时间同步。默认
+`0.5 s` 对约 `10 Hz` 的仿真扫描已经有约 5 帧；地图仍有重影时，先将 `_speed` 降至
+`0.08`，再将 `_dwell` 增至 `0.8--1.0`，不要只无限增大驻留时间。采集器默认以
+`PointCloud2.header.stamp` 查询对应时刻的 `odom -> livox_frame` 变换；只有显式设置
+`allow_latest_tf_fallback:=true` 才会在历史 TF 暂时不可用时使用最新 TF。后者可能重新引入
+运动点云错位，不建议用于正式数据。
+
+## 历史 WASD 驱动
 
 另开终端并执行：
 
@@ -93,8 +161,10 @@ rosrun vacuum_robot_simulation rover_direct_wasd.py \
   _linear_speed:=0.2 _angular_speed:=0.35
 ```
 
-不建议正式采集超过 `0.3 m/s`。里程计 TF 为 50 Hz，采集器使用最近真值位姿；
-在 `0.2 m/s` 下最大时序平移误差约为 `4 mm`，低于默认 `30 mm` 体素。
+不建议正式采集超过 `0.3 m/s`。里程计 TF 为 50 Hz，采集器默认使用雷达帧对应的真值位姿；
+恒速运动和消息时间查询共同降低运动畸变。`tf_wait_timeout` 太小时可能丢弃尚未进入 TF
+缓存的帧，若状态中出现等待 TF，可在 `0.02--0.05 s` 范围内调整，但应优先检查仿真实时
+因子和消息时间戳。
 
 当前叶根派生车只包含底盘、四轮、MID360、`600 N` 吸附力和连续运动学差速插件，
 不会加载 PX4、MAVLink、GPS、IMU、磁力计或气压计。插件只积分线速度与角速度，
@@ -127,8 +197,8 @@ rosrun vacuum_robot_simulation rover_direct_wasd.py \
   _command_topic:=/simulation/rover/cmd_vel
 ```
 
-该入口使用 `r1_rover_mid360_drive`。它保证采集位姿连续，但不模拟跨越叶片侧壁或
-背面的吸附动力学；一整圈指原地航向旋转，不是沿闭合叶根截面爬行一整圈。
+该入口只用于调试 `cmd_vel` 接口，不用于本轮完整采集。完整采集应使用本节第 0 节的
+`rover_pose_scan.py`，因为它能直接改变 `x/y/z`，不受接触动力学和地面碰撞影响。
 
 只切换到物理裁剪叶根世界但保留平面运动时使用：
 
@@ -141,19 +211,19 @@ roslaunch vacuum_robot_simulation phase2_blade_root_collection.launch
 查询累计帧数和原始点数：
 
 ```bash
-rosservice call /mid360_cloud_collector/status
+rosservice call /raw_cloud_collector/status
 ```
 
 保存当前地图：
 
 ```bash
-rosservice call /mid360_cloud_collector/save
+rosservice call /raw_cloud_collector/save
 ```
 
 清空累计结果并重新开始：
 
 ```bash
-rosservice call /mid360_cloud_collector/reset
+rosservice call /raw_cloud_collector/reset
 ```
 
 正常关闭 launch 时会自动保存。仍建议在关闭前显式调用 `save`，并检查输出：
@@ -175,7 +245,7 @@ Gazebo Classic 的射线传感器线程在模型和 `gzserver` 同时退出时�
 `boost::lock_error`/线程关闭异常。该问题不影响运行时点云，但建议按以下顺序关闭：
 
 ```bash
-rosservice call /mid360_cloud_collector/save
+rosservice call /raw_cloud_collector/save
 rosservice call /gazebo/delete_model "model_name: 'r1_rover_mid360_drive'"
 # 然后在 roslaunch 终端按 Ctrl+C
 ```
@@ -208,10 +278,8 @@ rosrun vacuum_robot_simulation validate_kinematic_collection.py
 ## 点云边界
 
 - 插件不再把无回波射线的最大量程端点发布为有效点，避免产生 45 m 球壳。
-- 累积器丢弃距离雷达小于 `0.30 m` 的近场点，以去除车体回波。
-- 累积器默认 `use_roi=false`，移动与采集不受叶片 ROI 约束。需要在线裁剪时可显式
-  设置 `use_roi:=true`，正式数据仍应在 Phase 3 做可复现后处理。
-- 累积器在 `odom` 真值坐标中合并扫描，并在保存时执行体素降采样。
+- `raw_cloud_collector` 不执行近场、ROI、体素或离群点过滤；车体和地面点保留到原始 PCD。
+- 原始扫描在 `odom` 真值坐标中合并，保存后由 `surface_fitting_adapter` 执行可复现后处理。
 - 当前扫描 CSV 是确定性近似模式，不等同于 MID360 精确非重复扫描轨迹。
 
 ## 坐标裁剪与后续重建

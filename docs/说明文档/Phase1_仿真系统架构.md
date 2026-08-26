@@ -40,7 +40,7 @@ Gazebo Classic MID360 -> mid360_message_adapter
                               `-- /livox/lidar/pointcloud
                                           |
                                           v
-                              mid360_cloud_collector -> PCD
+                              raw_cloud_collector -> 原始 PCD
 ```
 
 默认叶根采集使用同一条连续运动学链：

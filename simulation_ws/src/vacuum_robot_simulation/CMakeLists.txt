@@ -41,9 +41,9 @@ add_executable(mid360_message_adapter src/mid360_message_adapter.cpp)
 add_dependencies(mid360_message_adapter ${catkin_EXPORTED_TARGETS})
 target_link_libraries(mid360_message_adapter ${catkin_LIBRARIES})
 
-add_executable(mid360_cloud_collector src/mid360_cloud_collector.cpp)
-add_dependencies(mid360_cloud_collector ${catkin_EXPORTED_TARGETS})
-target_link_libraries(mid360_cloud_collector
+add_executable(raw_cloud_collector src/raw_cloud_collector.cpp)
+add_dependencies(raw_cloud_collector ${catkin_EXPORTED_TARGETS})
+target_link_libraries(raw_cloud_collector
   ${catkin_LIBRARIES}
   ${PCL_LIBRARIES}
   Boost::filesystem
@@ -60,13 +60,14 @@ add_library(direct_kinematic_drive_plugin SHARED src/direct_kinematic_drive_plug
 target_link_libraries(direct_kinematic_drive_plugin ${catkin_LIBRARIES} ${GAZEBO_LIBRARIES})
 
 install(TARGETS adhesion_force_plugin surface_following_plugin direct_kinematic_drive_plugin
-  mid360_cloud_collector mid360_message_adapter
+  raw_cloud_collector mid360_message_adapter
   LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
   RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 install(PROGRAMS
   scripts/rover_wasd_control.py
   scripts/rover_direct_wasd.py
+  scripts/rover_pose_scan.py
   scripts/validate_direct_motion.py
   scripts/validate_rover_motion.py
   scripts/validate_mid360_topics.py
