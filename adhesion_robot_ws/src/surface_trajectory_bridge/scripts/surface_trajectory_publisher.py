@@ -9,6 +9,7 @@ import rospy
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Path as RosPath
 from std_msgs.msg import UInt32
+from visualization_msgs.msg import Marker
 
 
 REQUIRED_FIELDS = {
@@ -89,6 +90,7 @@ def main():
     path_publisher = rospy.Publisher("~path", RosPath, queue_size=1, latch=True)
     target_publisher = rospy.Publisher("~target", PoseStamped, queue_size=10)
     index_publisher = rospy.Publisher("~target_index", UInt32, queue_size=10)
+    marker_publisher = rospy.Publisher("~marker", Marker, queue_size=1, latch=True)
 
     path_message = RosPath()
     path_message.header.frame_id = frame_id
@@ -97,6 +99,20 @@ def main():
         make_pose(row, frame_id, path_message.header.stamp) for row in rows
     ]
     path_publisher.publish(path_message)
+    marker = Marker()
+    marker.header = path_message.header
+    marker.ns = "surface_trajectory"
+    marker.id = 0
+    marker.type = Marker.LINE_STRIP
+    marker.action = Marker.ADD
+    marker.pose.orientation.w = 1.0
+    marker.scale.x = float(rospy.get_param("~line_width", 0.02))
+    marker.color.r = 1.0
+    marker.color.g = 0.25
+    marker.color.b = 0.05
+    marker.color.a = 1.0
+    marker.points = [pose.pose.position for pose in path_message.poses]
+    marker_publisher.publish(marker)
     rospy.loginfo("已加载 %d 个轨迹点: %s", len(rows), csv_path)
 
     while not rospy.is_shutdown():

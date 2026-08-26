@@ -1,0 +1,40 @@
+Panels:
+  - Class: rviz/Displays
+    Name: 显示
+  - Class: rviz/Views
+    Name: 视图
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz/Grid
+      Enabled: true
+      Name: 世界网格
+      Plane: XY
+      Reference Frame: <Fixed Frame>
+      Cell Size: 1
+      Plane Cell Count: 50
+      Color: 120; 120; 120
+      Alpha: 0.35
+    - Class: rviz/Marker
+      Enabled: true
+      Name: Phase 5 曲面轨迹
+      Marker Topic: /surface_trajectory_publisher/marker
+      Queue Size: 100
+      Value: true
+  Enabled: true
+  Global Options:
+    Background Color: 18; 18; 22
+    Fixed Frame: odom
+    Frame Rate: 30
+  Name: root
+  Value: true
+  Views:
+    Current:
+      Class: rviz/Orbit
+      Distance: 12
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 0
+      Pitch: 0.55
+      Yaw: 0.8

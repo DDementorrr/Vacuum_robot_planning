@@ -119,17 +119,64 @@ speed, time_from_start
 
 将 `surface_contact <- base_link` 外参应用到接触点姿态后，输出 `base_link` 参考轨迹。控制器不得把接触点与机器人本体原点视为同一点。
 
-## 8. 可视化
+## 8. RViz 可视化
 
-`trajectory_world.csv` 与已有 `uv_grid_to_pcd.py` 字段兼容：
+当前推荐使用轨迹桥发布 `nav_msgs/Path` 和 `visualization_msgs/Marker`，不要把轨迹 CSV
+直接当成 UV 网格 CSV 处理。`trajectory_world.csv` 适合离线检查，`trajectory_body.csv`
+适合显示应用外参后的机体轨迹。
+
+先构建并加载桥接工作空间：
+
+```bash
+cd /home/ww/Projects/Vacuum_robot_planning/adhesion_robot_ws
+source /opt/ros/noetic/setup.bash
+catkin_make --pkg surface_trajectory_bridge -j2
+source devel/setup.bash
+```
+
+启动发布器：
+
+```bash
+roslaunch surface_trajectory_bridge publish_surface_trajectory.launch \
+  trajectory_csv:=$HOME/Projects/Vacuum_robot_planning/data/phase5/blade_root_baseline/trajectory_body.csv \
+  frame_id:=odom publish_rate:=0.0 time_scale:=1.0 loop:=false
+```
+
+另开终端启动 RViz：
+
+```bash
+rviz -d /home/ww/Projects/Vacuum_robot_planning/adhesion_robot_ws/src/\
+surface_trajectory_bridge/config/phase5_trajectory.rviz
+```
+
+上面的路径换行在 shell 中应写成一行，或使用反斜杠续行。也可以手动打开 RViz：
+
+1. `Global Options -> Fixed Frame` 设置为与 launch 完全相同的 `frame_id`，例如 `odom`；
+2. 添加 `Marker`，话题选择 `/surface_trajectory_publisher/marker`；
+3. 如需姿态序列，再添加 `Path`，话题选择 `/surface_trajectory_publisher/path`；
+4. 检查发布器终端的“已加载轨迹点数”日志；若点数为 0，先检查 CSV 字段和路径。
+
+桥接器话题为：
+
+| 话题 | 类型 | 用途 |
+| --- | --- | --- |
+| `/surface_trajectory_publisher/marker` | `visualization_msgs/Marker` | `LINE_STRIP` 连续轨迹线，推荐显示 |
+| `/surface_trajectory_publisher/path` | `nav_msgs/Path` | 完整离散位姿路径，latched |
+| `/surface_trajectory_publisher/target` | `geometry_msgs/PoseStamped` | 按时间发布的当前目标 |
+| `/surface_trajectory_publisher/target_index` | `std_msgs/UInt32` | 当前 CSV 索引 |
+
+若只想看点而不启动 ROS 桥，可使用已有转换脚本：
 
 ```bash
 python3 scripts/uv_grid_to_pcd.py \
   data/phase5/blade_root_baseline/trajectory_world.csv \
   /tmp/blade_root_trajectory.pcd
+rosrun pcl_ros pcd_to_pointcloud _file_name:=/tmp/blade_root_trajectory.pcd \
+  _frame_id:=odom _interval:=0.2 _latch:=true cloud_pcd:=/trajectory_points
 ```
 
-然后通过 `pcl_ros/pcd_to_pointcloud` 发布到 RViz。轨迹较密时可在 RViz 中降低 PointCloud2 点大小，或后续使用 Marker `LINE_STRIP` ROS 桥接节点。
+该方式只能显示离散点，不能替代 `LINE_STRIP`；如果看不到点，通常是固定坐标系与
+`_frame_id` 不一致，或没有等待 latched 话题连接。
 
 ## 9. ROS 离散参考发布
 

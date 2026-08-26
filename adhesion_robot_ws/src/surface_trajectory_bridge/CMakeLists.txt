@@ -6,6 +6,7 @@ find_package(catkin REQUIRED COMPONENTS
   nav_msgs
   rospy
   std_msgs
+  visualization_msgs
 )
 
 catkin_package()
@@ -16,6 +17,6 @@ catkin_install_python(
 )
 
 install(
-  DIRECTORY launch
+  DIRECTORY launch config
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 )
