@@ -46,6 +46,12 @@ void usage(const char* program) {
       << "  --voxel VALUE                   体素边长，0 表示不降采样\n"
       << "  --sor-mean-k INTEGER             统计滤波邻居数，0 表示关闭\n"
       << "  --sor-stddev VALUE\n"
+      << "  --remove-plane true|false       自动剔除重力方向主平面\n"
+      << "  --plane-distance VALUE          主平面 RANSAC 距离阈值\n"
+      << "  --plane-min-ratio VALUE         主平面最小内点比例\n"
+      << "  --plane-normal-cos VALUE        主平面法向与重力方向的余弦阈值\n"
+      << "  --radius VALUE                  半径离群滤波搜索半径，0 表示关闭\n"
+      << "  --radius-min-neighbors INTEGER  半径滤波最小邻居数\n"
       << "  --mls-radius VALUE               MLS 搜索半径，0 表示关闭\n"
       << "  --polynomial-order INTEGER\n"
       << "  --gp3-radius VALUE               GP3 搜索半径，0 表示关闭\n"
@@ -121,6 +127,18 @@ Options parse(int argc, char** argv) {
       options.preprocess.sor_mean_k = std::stoi(value(argc, argv, index));
     } else if (argument == "--sor-stddev") {
       options.preprocess.sor_stddev = std::stod(value(argc, argv, index));
+    } else if (argument == "--remove-plane") {
+      options.preprocess.remove_dominant_plane = boolean(value(argc, argv, index));
+    } else if (argument == "--plane-distance") {
+      options.preprocess.plane_distance_threshold = std::stod(value(argc, argv, index));
+    } else if (argument == "--plane-min-ratio") {
+      options.preprocess.plane_min_inlier_ratio = std::stod(value(argc, argv, index));
+    } else if (argument == "--plane-normal-cos") {
+      options.preprocess.plane_normal_cosine = std::stod(value(argc, argv, index));
+    } else if (argument == "--radius") {
+      options.preprocess.radius_search = std::stod(value(argc, argv, index));
+    } else if (argument == "--radius-min-neighbors") {
+      options.preprocess.radius_min_neighbors = std::stoi(value(argc, argv, index));
     } else if (argument == "--mls-radius") {
       options.preprocess.mls_radius = std::stod(value(argc, argv, index));
     } else if (argument == "--polynomial-order") {

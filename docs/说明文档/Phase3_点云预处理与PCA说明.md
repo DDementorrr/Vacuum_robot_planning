@@ -13,7 +13,8 @@ mesh 侧面采样和闭合侧面分片。NURBS 核心保持在 `surface_fitting`
 ## 处理链
 
 ```text
-PCD -> 可选 CropBox -> 可选 VoxelGrid -> 可选 SOR -> PCA
+PCD -> 有限值检查 -> 可选 CropBox -> 可选 VoxelGrid
+    -> 重力方向主平面剔除 -> 可选 SOR/ROR -> PCA
     -> 可选 MLS -> 可选 GP3 诊断 -> NURBS 开放 patch
 ```
 
@@ -40,7 +41,9 @@ surface_fitting_adapter/build/blade_surface_fit \
   --input data/phase2/blade_full.pcd --input-type pcd \
   --output-dir data/phase3/blade_root/adapter_run \
   --crop 0 10 -2.85 4.95 1.4 6.6 \
-  --voxel 0.03 --sor-mean-k 30 --sor-stddev 1.0 \
+  --voxel 0.03 --remove-plane true --plane-distance 0.03 \
+  --plane-min-ratio 0.15 --plane-normal-cos 0.85 \
+  --sor-mean-k 30 --sor-stddev 1.0 \
   --mls-radius 0.08 --polynomial-order 2 \
   --gp3-radius 0.12 --gp3-mu 2.5 --gp3-neighbors 100 \
   --fit-mode pca --ref-normal 0 0 1
@@ -63,4 +66,5 @@ surface_fitting_adapter/build/blade_surface_fit \
 
 历史实验中，`blade_root_filtered.pcd` 的 `125827` 点经 adapter 启用 MLS 后得到
 `125812` 个平滑点，并成功输出 GP3 VTK 网格。该结果说明处理链完整可用，不意味着
-当前有限视角 PCD 已适合闭合重建。
+输出目录中的 `cloud_cleanup_report.md` 记录自动剔除的每一步点数。当前有限视角 PCD
+是否适合闭合重建，必须结合报告、叶片覆盖率和 PCA 主轴共同判断，不能只看拟合是否成功。

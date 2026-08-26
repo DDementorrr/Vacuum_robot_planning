@@ -14,6 +14,7 @@ find_package(PCL 1.14 REQUIRED COMPONENTS
   io
   kdtree
   search
+  segmentation
   surface
 )
 find_package(VTK REQUIRED)
@@ -38,6 +39,7 @@ target_link_libraries(surface_contact_project
 
 add_executable(blade_surface_fit
   src/interface_adapter.cpp
+  src/cloud_preprocessor.cpp
   src/feature_extension.cpp
 )
 target_link_libraries(blade_surface_fit

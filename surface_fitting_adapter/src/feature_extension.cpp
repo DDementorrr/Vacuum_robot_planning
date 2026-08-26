@@ -639,43 +639,12 @@ PreparedCloud preprocessPcd(const std::string& input,
   }
   PreparedCloud result;
   result.input_points = source->size();
-  Cloud::Ptr current = finiteCopy(*source);
-  if (parameters.crop_enabled) {
-    pcl::CropBox<pcl::PointXYZ> crop;
-    crop.setInputCloud(current);
-    crop.setMin(Eigen::Vector4f(parameters.crop_min.x(), parameters.crop_min.y(),
-                                parameters.crop_min.z(), 1.0F));
-    crop.setMax(Eigen::Vector4f(parameters.crop_max.x(), parameters.crop_max.y(),
-                                parameters.crop_max.z(), 1.0F));
-    Cloud::Ptr cropped(new Cloud());
-    crop.filter(*cropped);
-    current = cropped;
-  }
-  result.cropped_points = current->size();
-  if (parameters.voxel_leaf > 0.0) {
-    Cloud::Ptr downsampled(new Cloud());
-    pcl::VoxelGrid<pcl::PointXYZ> voxel;
-    voxel.setInputCloud(current);
-    voxel.setLeafSize(parameters.voxel_leaf, parameters.voxel_leaf, parameters.voxel_leaf);
-    voxel.filter(*downsampled);
-    current = downsampled;
-  }
-  if (parameters.sor_mean_k >= 2 && current->size() > 2) {
-    Cloud::Ptr filtered(new Cloud());
-    pcl::StatisticalOutlierRemoval<pcl::PointXYZ> sor;
-    sor.setInputCloud(current);
-    sor.setMeanK(std::min<int>(parameters.sor_mean_k, current->size() - 1));
-    sor.setStddevMulThresh(parameters.sor_stddev);
-    sor.filter(*filtered);
-    current = filtered;
-  }
-  result.filtered_points = current->size();
-  if (current->size() < 16) {
-    throw std::runtime_error("PCD 预处理后有效点过少");
-  }
+  CloudCleanupReport cleanup;
+  Cloud::Ptr current = cleanPointCloud(*source, output_dir, parameters, &cleanup);
+  result.cropped_points = cleanup.cropped_points;
+  result.filtered_points = cleanup.output_points;
   result.cloud = current;
   result.pca = calculatePca(*current);
-  writeCloud(output_dir / "prepared.pcd", *current);
 
   if (parameters.mls_radius > 0.0) {
     pcl::PointCloud<pcl::PointNormal>::Ptr smoothed(new pcl::PointCloud<pcl::PointNormal>());

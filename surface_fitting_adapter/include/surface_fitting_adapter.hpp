@@ -31,11 +31,30 @@ struct PreprocessParameters {
   double voxel_leaf{0.0};
   int sor_mean_k{0};
   double sor_stddev{1.0};
+  bool remove_dominant_plane{true};
+  double plane_distance_threshold{0.03};
+  int plane_max_iterations{200};
+  double plane_min_inlier_ratio{0.15};
+  Eigen::Vector3d gravity_axis{Eigen::Vector3d::UnitZ()};
+  double plane_normal_cosine{0.85};
+  double radius_search{0.0};
+  int radius_min_neighbors{3};
   double mls_radius{0.0};
   int polynomial_order{2};
   double gp3_radius{0.0};
   double gp3_mu{2.5};
   int gp3_neighbors{100};
+};
+
+struct CloudCleanupReport {
+  std::size_t input_points{0};
+  std::size_t finite_points{0};
+  std::size_t cropped_points{0};
+  std::size_t voxel_points{0};
+  std::size_t plane_inliers{0};
+  std::size_t denoised_points{0};
+  std::size_t output_points{0};
+  bool plane_removed{false};
 };
 
 struct MeshParameters {
@@ -95,6 +114,11 @@ struct FitResult {
 PreparedCloud preprocessPcd(const std::string& input,
                             const boost::filesystem::path& output_dir,
                             const PreprocessParameters& parameters);
+
+Cloud::Ptr cleanPointCloud(const Cloud& source,
+                           const boost::filesystem::path& output_dir,
+                           const PreprocessParameters& parameters,
+                           CloudCleanupReport* report);
 
 PreparedCloud sampleMeshSide(const std::string& input,
                              const boost::filesystem::path& output_dir,

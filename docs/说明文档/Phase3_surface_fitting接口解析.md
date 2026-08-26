@@ -6,7 +6,8 @@
 | --- | --- | --- |
 | 上游核心 | `surface_fitting` 子模块 | NURBS 拟合、UV 正反向映射、曲率和网格导出 |
 | 接口适配 | `surface_fitting_adapter/src/interface_adapter.cpp` | CLI、PCD/mesh 输入选择、输出目录和运行报告调用 |
-| 功能补充 | `surface_fitting_adapter/src/feature_extension.cpp` | PCD 预处理、PCA、STL 采样、端面筛除、双 patch 分片、诊断和输出 |
+| 功能补充 | `surface_fitting_adapter/src/feature_extension.cpp` | PCA、STL 采样、端面筛除、双 patch 分片、诊断和输出 |
+| 点云前处理 | `surface_fitting_adapter/src/cloud_preprocessor.cpp` | 与 ROS/Gazebo 解耦的自动冗余剔除、体素、主平面和离群点处理 |
 
 adapter 的 `src` 只能保留上述两个项目实现文件。不得将项目专用逻辑写回未发布的
 `surface_fitting` 子模块，也不得把 ROS、PX4 或 Gazebo 依赖引入上游核心。
