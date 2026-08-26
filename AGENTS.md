@@ -4,12 +4,12 @@
 
 ## 模块边界
 
-- `simulation_ws`：Gazebo Classic、MID360、派生车模、ROS 适配节点和仿真启动文件。
+- `simulation_ws`：Gazebo Classic、MID360、派生车模、原始点云采集器、位置采集脚本和仿真启动文件。
 - `slam_ws`：Point-LIO、Livox 驱动和实机采集器；不得引入仿真专用实现。
 - `adhesion_robot_ws`：机器人应用逻辑、轨迹 ROS 桥接与面向实机的控制代码。
 - `surface_fitting`：Git 子模块，上游 NURBS、UV 映射和曲率核心；不得引入 ROS、PX4、
   Gazebo 或项目专用逻辑。
-- `surface_fitting_adapter`：父仓库的离线规划适配层，承担 PCD/mesh 输入、前处理、PCA、
+- `surface_fitting_adapter`：父仓库的离线规划适配层，承担 PCD/mesh 输入、自动冗余剔除、PCA、
   闭合侧面分片、报告、网格和 UV CSV 输出。不得依赖 ROS、PX4 或 Gazebo 运行时。
 - `surface_trajectory_planner`：父仓库的纯 C++ 曲面轨迹子工程，承担双 patch 有效域过滤、
   统一 `(s,theta)` 坐标、覆盖轨迹、时间离散和机体外参转换。不得依赖 ROS、PX4、
@@ -21,12 +21,13 @@
 
 ## Adapter 代码架构
 
-`surface_fitting_adapter/src` 只保留两个项目实现文件：
+`surface_fitting_adapter/src` 保留接口适配、功能补充和独立点云前处理三个项目实现文件：
 
 | 文件 | 唯一职责 |
 | --- | --- |
 | `interface_adapter.cpp` | 命令行参数、PCD/mesh 输入选择、输出目录与上游接口编排 |
-| `feature_extension.cpp` | 预处理、PCA、STL 采样、端面筛除、分片、GP3 诊断和指标输出 |
+| `feature_extension.cpp` | PCA、STL 采样、端面筛除、分片、GP3 诊断和指标输出 |
+| `cloud_preprocessor.cpp` | 与 ROS/Gazebo 解耦的有限值、ROI、体素、主平面和离群点剔除 |
 
 公共数据结构与函数声明放在 `include/surface_fitting_adapter.hpp`。仅为修复可复用上游问题
 且已取得明确维护方案时，才可修改子模块；项目适配逻辑必须留在父仓库。
@@ -43,7 +44,7 @@
   `patch_id`。
 - `combined_surface.stl` 只用于组合显示，不是拓扑焊接网格。
 - 接缝切换前必须验证重叠区的位置、法向、切向和逆映射连续性。
-- 点云 ROI、去噪与干扰剔除属于采集可选项或离线后处理，不得参与仿真小车的运动许可。
+- 点云 ROI、去噪与干扰剔除属于离线后处理，不得参与仿真小车的运动许可；仿真采集器只能保存原始点云。
 - NURBS `u/v` 是 patch 内部参数，不得直接声明为物理轴向/周向坐标。规划状态使用由三维
   几何建立的 `(s,theta)`，PCA 主轴定义为 `z_surface`。
 - `surface_trajectory_planner` 只能在有效半周和接缝混合带内使用 UV 样本，不得在 NURBS
@@ -68,11 +69,12 @@
 | 叶片采集 | `docs/说明文档/Phase2_叶片点云采集使用说明.md` | 直接运动、PCD 保存和验收 |
 | 叶片仿真 | `docs/说明文档/Phase2_叶片采集仿真使用说明.md` | 叶片世界、吸附力、RViz、WASD |
 | PCD 前处理 | `docs/说明文档/Phase3_点云预处理与PCA说明.md` | adapter 的 ROI、滤波、PCA、MLS、GP3 |
+| 点云冗余剔除 | `docs/说明文档/Phase2_点云冗余剔除方法与使用说明.md` | 手动/自动方法、RANSAC 主平面和 adapter 命令 |
 | NURBS 接口 | `docs/说明文档/Phase3_surface_fitting接口解析.md` | 上游与 adapter 分层、UV 接口 |
 | 拟合调参 | `docs/说明文档/Phase3_NURBS拟合参数调节说明.md` | 参数语义、基线和比较方法 |
 | 闭合侧面 | `docs/说明文档/Phase4_闭合侧面双Patch拟合说明.md` | 双 patch、接缝与组合显示 |
 | 曲面轨迹 | `docs/说明文档/Phase5_曲面坐标与覆盖轨迹规划.md` | `(s,theta)`、外参、离散输出和验收 |
-| 实机采集 | `docs/说明文档/实机_MID360点云采集说明.md` | 驱动、点云保存、rosbag |
+| 实机采集 | `docs/说明文档/实机_MID360点云采集说明.md`、`docs/说明文档/实机_MID360点云扫描与三维建图流程.md` | 驱动、点云保存、rosbag、扫描策略与漂移检查 |
 | PX4 封存链 | `docs/说明文档/Phase7_PX4-Classic-Rover兼容说明.md` | 恢复前条件与已知限制 |
 | 构建与迁移 | `docs/构建文档/` | 历史构建、Git 提交、实机同步 |
 | 实验记录 | `docs/实验报告/` | 验收结果、问题、原因和建议 |
@@ -111,7 +113,7 @@ Phase 7 才使用 `scripts/build_simulation_env.bash` 和 `scripts/setup_simulat
 传感器或仿真变更至少确认：受影响 catkin 工作空间可构建、Gazebo 无插件加载错误、
 `/livox/lidar` 类型与点数正确、TF/外参一致、实机启动仍使用实机驱动。
 
-adapter 变更至少确认：隔离 PCL 1.14 构建成功、PCD 与 mesh 输入各有一次有限输出、
+adapter 变更至少确认：隔离 PCL 1.14 构建成功、自动剔除报告生成、PCD 与 mesh 输入各有一次有限输出、
 旧数据输出未被覆盖、`fit_metrics.yaml` 与中文实验报告生成、双 patch 时接缝指标存在。
 
 trajectory planner 变更至少确认：Eigen3 独立构建成功、输出无非有限值、轴向间距和环数

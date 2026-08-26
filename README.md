@@ -9,8 +9,8 @@
 | 阶段 | 目标 | 当前实现 |
 | --- | --- | --- |
 | Phase 1 | MID360 与叶片仿真 | Gazebo Classic、MID360 消息适配、叶片世界 |
-| Phase 2 | 点云采集 | 直接运动底盘、真值 TF 累积、PCD 保存 |
-| Phase 3 | 点云预处理与曲面拟合 | adapter 的 ROI、滤波、PCA、MLS、GP3、NURBS |
+| Phase 2 | 点云采集 | 静态模型三维 Pose 扫描、真值 TF 原始 PCD 保存 |
+| Phase 3 | 点云预处理与曲面拟合 | adapter 的自动冗余剔除、ROI、滤波、PCA、MLS、GP3、NURBS |
 | Phase 4 | 闭合侧面与 UV 规范化 | 两个重叠开放 patch、UV 正反向映射 |
 | Phase 5 | 曲面坐标与覆盖轨迹 | `(s,theta)` 蛇形覆盖、接缝混合、机体外参和定周期离散 |
 | Phase 6 | LIO 曲面定位 | 待实现 `surface <- map <- base_link`、漂移监测和重定位 |
@@ -45,7 +45,8 @@ Vacuum_robot_planning/
 | --- | --- | --- |
 | 构建采集环境 | `./scripts/build_collection_env.bash` | `BUILD_JOBS=2` |
 | 加载采集环境 | `source scripts/setup_collection_env.bash` | 无 |
-| 启动叶根采集 | `roslaunch vacuum_robot_simulation phase2_blade_root_surface_collection.launch` | `gui:=false rviz:=true collect:=true` |
+| 启动叶根采集 | `roslaunch vacuum_robot_simulation phase2_blade_root_surface_collection.launch` | `gui:=true rviz:=true collect:=true pcd_path:=绝对路径` |
+| 三维包络扫描 | `rosrun vacuum_robot_simulation rover_pose_scan.py` | `_speed:=0.15 _dwell:=0.5 _publish_rate:=50`，范围参数 `_x_min/_x_max/_y_front/_y_back/_z_low/_z_high` |
 | WASD 运动 | `rosrun vacuum_robot_simulation rover_direct_wasd.py` | `_command_topic:=/simulation/rover/cmd_vel` |
 | 构建 PX4 仿真链 | `./scripts/build_simulation_env.bash` | `PX4_DIR`、`BUILD_JOBS` |
 | 加载 PX4 仿真链 | `source scripts/setup_simulation_env.bash` | `PX4_DIR` |
@@ -63,7 +64,9 @@ surface_fitting_adapter/build/blade_surface_fit \
   --input-type pcd \
   --output-dir data/phase3/blade_root/adapter_run \
   --fit-mode pca --ref-normal 0 0 1 \
-  --voxel 0.03 --sor-mean-k 30 --sor-stddev 1.0 \
+  --voxel 0.03 --remove-plane true --plane-distance 0.03 \
+  --plane-min-ratio 0.15 --plane-normal-cos 0.85 \
+  --sor-mean-k 30 --sor-stddev 1.0 \
   --mls-radius 0.08 --gp3-radius 0.12
 ```
 
@@ -124,7 +127,20 @@ rosrun pcl_ros pcd_to_pointcloud \
 rviz
 ```
 
-将 `trajectory_world.csv` 作为脚本输入即可显示 Phase 5 轨迹点云。
+将 `trajectory_world.csv` 作为脚本输入即可显示 Phase 5 轨迹点云。更推荐使用轨迹桥直接发布
+`nav_msgs/Path` 和 RViz `LINE_STRIP` Marker：
+
+```bash
+cd adhesion_robot_ws
+source devel/setup.bash
+roslaunch surface_trajectory_bridge publish_surface_trajectory.launch \
+  trajectory_csv:=$HOME/Projects/Vacuum_robot_planning/data/phase5/blade_root_baseline/trajectory_body.csv \
+  frame_id:=odom loop:=false
+rviz -d src/surface_trajectory_bridge/config/phase5_trajectory.rviz
+```
+
+RViz 中固定坐标系必须与 `frame_id` 完全一致；轨迹线话题为
+`/surface_trajectory_publisher/marker`，完整路径话题为 `/surface_trajectory_publisher/path`。
 
 在 RViz 中添加 `/uv_grid` 与目标 PCD 的 `PointCloud2`，固定坐标系使用对应数据的
 frame。拟合 STL 可用 RViz `Mesh` 或 ParaView 打开，完整步骤见说明文档。
