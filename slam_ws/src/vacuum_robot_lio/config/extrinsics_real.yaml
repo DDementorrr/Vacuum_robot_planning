@@ -1,0 +1,7 @@
+# imu <- base_link；占位不是实机标定。采集可用，世界系闭环必须标定。
+imu_from_base_translation: [0.0, 0.0, 0.0]
+imu_from_base_rpy: [0.0, 0.0, 0.0]
+calibrated: false
+# world <- camera_init，实机需地图配准或已知初始位姿。
+world_from_map_translation: [0.0, 0.0, 0.0]
+world_from_map_rpy: [0.0, 0.0, 0.0]

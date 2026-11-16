@@ -2,11 +2,22 @@
 
 本规则适用于整个仓库。修改代码、配置、脚本、数据说明和项目自有文档时必须遵守。
 
-## 模块边界
+## 成熟算法优先与交付规则
+
+- 实现定位、建图、配准、规划、优化或控制算法前，先检索官方仓库、论文和现有成熟实现，并核查与本工程系统、传感器、许可证的兼容性。
+- 优先下载、固定版本、构建并验证已有实现，再增加最小必要的接口适配。已有成熟算法满足需求时，不另写替代核心。
+- 选型文档必须列出上游 URL、提交 ID、子模块、实际源码位置、适配层位置、构建命令、验证结果与已知限制；仅创建同名目录或启动文件不能称为已经集成。
+- 确需自行实现的工程逻辑应说明已有方案为何不适用、实现边界和验证方法。不得因自己更熟悉某种写法而跳过检索。
+- 每轮任务交付前同步更新中文 README、AGENTS 导航、详细说明，并生成相应构建记录和实验报告。保留失败结果，明确“实现、编译、运行、精度验收、实机验收”的区别；新文档必须进入 docs/README.md。
+
+## 工作空间职责
 
 - `simulation_ws`：Gazebo Classic、MID360、派生车模、原始点云采集器、位置采集脚本和仿真启动文件。
-- `slam_ws`：Point-LIO、Livox 驱动和实机采集器；不得引入仿真专用实现。
+- `slam_ws`：Point-LIO、FAST-LIO 构建适配、Livox 驱动、六自由度定位接口和实机采集器；仿真传感器生成留在 simulation_ws。
+- `slam_ws/third_party/FAST_LIO`：固定提交的官方子模块及 ikd-Tree；`slam_ws/src/fast_lio` 在构建目录完成 driver2 消息兼容，不手改上游源码。
+- 沿用既有顶层工作空间目录；定位源码与其依赖统一归入 `slam_ws`，新增功能优先放入已有模块，不在根目录另设第三方或平行工作空间目录。
 - `adhesion_robot_ws`：机器人应用逻辑、轨迹 ROS 桥接与面向实机的控制代码。
+  `surface_motion_control` 承担几何闭环与停车检查；不要将控制写入只发布参考的 `surface_trajectory_bridge`。
 - `surface_fitting`：Git 子模块，上游 NURBS、UV 映射和曲率核心；不得引入 ROS、PX4、
   Gazebo 或项目专用逻辑。
 - `surface_fitting_adapter`：父仓库的离线规划适配层，承担 PCD/mesh 输入、自动冗余剔除、PCA、
@@ -64,6 +75,10 @@
 | 工程总览与常用命令 | `README.md` | 当前阶段、构建、启动和参数简表 |
 | 文档总索引 | `docs/README.md` | 构建、说明、实验文档导航 |
 | 工程总纲与科研路线 | `docs/说明文档/Phase0_工程总纲与科研路线.md` | 分阶段出口、论文主线和实验矩阵 |
+| 路线复审 | `docs/说明文档/Phase0_2026-09课题路线复审.md` | 当前优先级、科研收敛与证据等级 |
+| LIO 与曲面重建 | `docs/说明文档/Phase6_LIO选型与曲面重建使用说明.md` | 双后端、外参、实机采集、PCD 到轨迹 |
+| 两轮检测主流程 | `docs/说明文档/Phase6_先建图后二轮检测流程.md` | 首轮手操建图、双地图产物、固定图定位与第二轮跟踪 |
+| 曲面闭环 | `docs/说明文档/Phase7_曲面贴附仿真与闭环跟踪.md` | 完整法向贴附、IMU、几何跟踪与验证 |
 | 仿真架构 | `docs/说明文档/Phase1_仿真系统架构.md` | 工作空间边界、运行时数据流 |
 | MID360 仿真 | `docs/说明文档/Phase1_MID360仿真使用说明.md` | 仿真构建、接口和环境加载 |
 | 叶片采集 | `docs/说明文档/Phase2_叶片点云采集使用说明.md` | 直接运动、PCD 保存和验收 |
@@ -82,6 +97,10 @@
 默认采集构建顺序为 `ROS Noetic -> slam_ws -> simulation_ws`；运行前使用
 `source scripts/setup_collection_env.bash`。默认叶片采集不启动 PX4、MAVROS 或 Point-LIO。
 Phase 7 才使用 `scripts/build_simulation_env.bash` 和 `scripts/setup_simulation_env.bash`。
+
+六自由度新链使用 `scripts/build_surface_lio.bash`；运行控制前额外加载
+`adhesion_robot_ws/devel/setup.bash --extend`。旧默认不启动 LIO 的说明只适用于原定点扫描；
+新 `surface_lio_collection.launch` 显式启动选定 LIO，不启动 PX4。
 
 ## 文档规则
 
@@ -103,10 +122,28 @@ Phase 7 才使用 `scripts/build_simulation_env.bash` 和 `scripts/setup_simulat
 - 实机标定是外参事实来源；仿真配置使用明确的 `*_sim.yaml`，不得覆盖实机配置。
 - 坐标变换按 `parent <- child` 记录，注明单位和 RPY 约定。
 - 稳定雷达接口：`/livox/lidar`，类型 `livox_ros_driver2/CustomMsg`；雷达 frame 为
-  `livox_frame`，飞控机体/IMU frame 为 `base_link`。
+  `livox_frame`；不要把雷达内置 IMU 原点、飞控 IMU 原点和 `base_link` 默认视为相同。
 - 仿真适配节点负责将仿真消息转换为稳定接口；实机启动文件只能加载真实 Livox 驱动。
 - 不得为项目传感器直接改写 PX4 上游机型；派生模型置于
   `simulation_ws/src/vacuum_robot_simulation/models` 并记录来源和修改。
+
+## 定位与控制的构建指导
+
+- 正式任务采用两轮流程：首轮手操六自由度扫描建图，离线优化/补扫/验收后冻结地图，再生成完整检测范围轨迹；第二轮先在固定图上重定位和手操验证，再开启自动跟踪。不得将未知图中一边规划一边自主全周跟踪作为默认目标或前置门槛。
+- 定位地图与叶片任务点云必须同源、同坐标基准、绑定版本。清理非叶片点云只作用于任务分支；定位分支保留稳定且可重复观测的环境结构。第二轮可维护局部 LIO 点图，但不得在线改写已验收任务地图和参考路径。
+- 两轮接口、验收顺序和实现状态以 `docs/说明文档/Phase6_先建图后二轮检测流程.md` 为准。先验图加载不等于正确定位；不得把历史真值地图加 mesh 轨迹实验写成已完成手操建图到二轮检测。
+- 先读取 Phase 0 路线复审、Phase 6 接口和 Phase 7 验收文档。优先复用成熟估计器，依据同 bag 和目标硬件测量选择后端。
+- LIO 支持六自由度；禁止新增将 roll/pitch/z 清零或要求法向朝上的采集限制。
+- `imu <- lidar`、`imu <- base_link`、`world <- camera_init`、`surface_contact <- base_link` 分别管理，注明标定状态。现有实机外参符号争议必须测量核实后修改。
+- 统一接口保留 `/lio/raw_odom`、`/lio/cloud_registered`、`/lio/odom`、`/localization/odom`；后端和驱动互斥。
+- 仿真真值只用于评估或显式一次初始对齐；运行中不得以真值替代 LIO 并声称闭环成功。估计机体使用 `base_link_lio` 避免与真值 TF 混淆。
+- 理想贴附运动学、真实接触动力学、无噪声 IMU 和实物测量的证据分别记录；理想贴附不代表已验证吸附力、履带滑移或 LESO。
+- 参数 `valid` 仅表示已实现的时间/跳变检查，不能证明不存在慢漂移、退化或协方差已标定。定位失败时先排查观测与标定，再调控制器。
+- 固定地图配准必须声明地图的来源、坐标系和独立采集批次；禁止将它作为无先验建图的证据。局部注册 PCD 不随世界定位修正自动重写。
+- ICP 的收敛和低残差不能作为定位可信的唯一依据；对称曲面必须验证错误配准和慢漂移。闭环验收失败不得通过放宽保护门限、替换为动态真值反馈来规避。
+- 短环点云的最大 PCA 方向可能是径向，不能无条件当作叶片轴线。使用显式轴提示时记录来源；轨迹必须继承拟合的 surface_axis、surface_origin 和 patch_0_center_direction，避免 UV 半周归属错位。
+- 点云拟合成功不等于闭环可执行：先检查覆盖、几何误差、接缝、机体外参和差速运动约束。
+- 新增或修改接口需要可重复验证；不要为了追求静态文件数量限制拆掉必要的职责边界，也不要无依据地扩建抽象层。
 
 ## 验收要求
 

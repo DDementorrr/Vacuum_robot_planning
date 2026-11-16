@@ -2,3 +2,6 @@
 	path = surface_fitting
 	url = https://github.com/DDementorrr/surface_fitting.git
 	branch = main
+[submodule "slam_ws/src/FAST_LIO"]
+	path = slam_ws/third_party/FAST_LIO
+	url = https://github.com/hku-mars/FAST_LIO.git

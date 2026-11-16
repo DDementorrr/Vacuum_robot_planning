@@ -7,6 +7,7 @@
 #include <ros/ros.h>
 #include <sensor_msgs/PointCloud2.h>
 #include <std_srvs/Trigger.h>
+#include <std_msgs/Bool.h>
 
 #include <mutex>
 #include <string>
@@ -17,6 +18,14 @@ class RegisteredCloudCollector {
     private_nh_.param<std::string>("input_topic", input_topic_, "/cloud_registered");
     private_nh_.param<std::string>("output_path", output_path_, "registered_cloud.pcd");
     private_nh_.param("autosave_on_shutdown", autosave_on_shutdown_, true);
+    private_nh_.param<std::string>("quality_topic", quality_topic_, "");
+    if (!quality_topic_.empty()) {
+      quality_subscriber_ = nh_.subscribe<std_msgs::Bool>(quality_topic_, 1,
+          [this](const std_msgs::Bool::ConstPtr& message) {
+            quality_valid_ = message->data;
+            quality_stamp_ = ros::Time::now();
+          });
+    }
     subscriber_ = nh_.subscribe(input_topic_, 10, &RegisteredCloudCollector::callback, this);
     preview_publisher_ = private_nh_.advertise<sensor_msgs::PointCloud2>("cloud", 1, true);
     save_service_ = private_nh_.advertiseService(
@@ -43,6 +52,10 @@ class RegisteredCloudCollector {
   using Cloud = pcl::PointCloud<Point>;
 
   void callback(const sensor_msgs::PointCloud2::ConstPtr& message) {
+    if (!quality_topic_.empty() && (!quality_valid_ || (ros::Time::now()-quality_stamp_).toSec() > 0.5)) {
+      ROS_WARN_THROTTLE(5.0, "LIO quality unavailable; registered map accumulation paused");
+      return;
+    }
     Cloud incoming;
     pcl::fromROSMsg(*message, incoming);
     Cloud finite;
@@ -142,6 +155,10 @@ class RegisteredCloudCollector {
   ros::NodeHandle nh_;
   ros::NodeHandle private_nh_;
   ros::Subscriber subscriber_;
+  ros::Subscriber quality_subscriber_;
+  std::string quality_topic_;
+  bool quality_valid_{false};
+  ros::Time quality_stamp_;
   ros::Publisher preview_publisher_;
   ros::ServiceServer save_service_;
   ros::ServiceServer reset_service_;

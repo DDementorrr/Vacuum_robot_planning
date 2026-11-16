@@ -1,0 +1,8 @@
+<package format="2">
+  <name>surface_motion_control</name><version>0.1.0</version>
+  <description>曲面差速几何跟踪基线与定位失效停车</description>
+  <maintainer email="ww@localhost.local">ww</maintainer><license>BSD-3-Clause</license>
+  <buildtool_depend>catkin</buildtool_depend><depend>rospy</depend>
+  <depend>geometry_msgs</depend><depend>nav_msgs</depend><depend>std_msgs</depend>
+  <depend>std_srvs</depend><depend>tf</depend><exec_depend>python3-numpy</exec_depend>
+</package>

@@ -1,0 +1,6 @@
+<launch>
+  <arg name="reference_pcd"/>
+  <node pkg="vacuum_robot_lio" type="lio_map_registration" name="lio_map_registration" output="screen" required="true">
+    <param name="reference_pcd" value="$(arg reference_pcd)"/>
+  </node>
+</launch>

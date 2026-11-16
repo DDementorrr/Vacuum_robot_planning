@@ -1,0 +1,36 @@
+<launch>
+  <arg name="backend" default="fastlio"/>
+  <arg name="gui" default="false"/>
+  <arg name="rviz" default="true"/>
+  <arg name="lio" default="true"/>
+  <arg name="record" default="false"/>
+  <arg name="truth_cloud" default="false"/>
+  <arg name="reference_pcd" default=""/>
+  <arg name="output_path" default="$(env HOME)/vacuum_robot_data/$(anon surface_lio).pcd"/>
+  <arg name="truth_path" default="$(env HOME)/vacuum_robot_data/$(anon surface_truth).pcd"/>
+  <arg name="bag_prefix" default="$(env HOME)/vacuum_robot_data/surface"/>
+  <arg name="world" default="$(find vacuum_robot_simulation)/worlds/blade_root_lio_validation.world"/>
+  <include file="$(find vacuum_robot_simulation)/launch/phase2_blade_collection.launch">
+    <arg name="gui" value="$(arg gui)"/><arg name="rviz" value="false"/>
+    <arg name="world" value="$(arg world)"/>
+    <arg name="model_file" value="$(find vacuum_robot_simulation)/models/r1_rover_mid360_surface/model.sdf"/>
+    <arg name="model_name" value="r1_rover_mid360_surface"/>
+    <arg name="instantaneous_scan" value="true"/>
+    <arg name="collection_frame" value="world"/>
+    <arg name="collect" value="$(arg truth_cloud)"/>
+    <arg name="pcd_path" value="$(arg truth_path)"/>
+  </include>
+  <include if="$(arg lio)" file="$(find vacuum_robot_data_collection)/launch/surface_collection.launch">
+    <arg name="profile" value="sim"/><arg name="driver" value="false"/>
+    <arg name="backend" value="$(arg backend)"/>
+    <arg name="sim_initial_alignment" value="true"/>
+    <arg name="map_correction" value="$(eval arg('reference_pcd') != '')"/>
+    <arg name="output_path" value="$(arg output_path)"/>
+    <arg name="record" value="$(arg record)"/><arg name="bag_prefix" value="$(arg bag_prefix)"/>
+  </include>
+  <include if="$(eval arg('reference_pcd') != '')" file="$(find vacuum_robot_lio)/launch/map_registration.launch">
+    <arg name="reference_pcd" value="$(arg reference_pcd)"/>
+  </include>
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="surface_rviz"
+        args="-d $(find vacuum_robot_simulation)/config/surface_lio.rviz"/>
+</launch>

@@ -532,7 +532,7 @@
               <stddev>0.01</stddev>
             </noise>
           </ray>
-          <samples>3600</samples>
+          <samples>18000</samples>
           <downsample>1</downsample>
           <csv_file_name>mid360-real-centr.csv</csv_file_name>
           <publish_pointcloud_type>3</publish_pointcloud_type>
@@ -547,14 +547,7 @@
       <parent>base_link</parent>
       <child>livox_frame</child>
     </joint>
-    <static>0</static>
-    <plugin name='adhesion_force' filename='libadhesion_force_plugin.so'>
-      <link_name>base_link</link_name>
-      <force_n>600.0</force_n>
-      <ramp_up_time>3.0</ramp_up_time>
-      <enabled>true</enabled>
-      <publish_rate>10.0</publish_rate>
-    </plugin>
+    <static>1</static>
     <plugin name='phase2_surface_following' filename='libsurface_following_plugin.so'>
       <command_topic>/simulation/rover_surface/cmd_vel</command_topic>
       <odometry_topic>/simulation/rover_surface/odom</odometry_topic>
@@ -565,7 +558,7 @@
       <odometry_frame>odom</odometry_frame>
       <base_frame>base_link</base_frame>
       <surface_entity>wind_turbine_blade</surface_entity>
-      <sample_radius>0.28</sample_radius>
+      <sample_radius>0.06</sample_radius>
       <surface_clearance>0.052</surface_clearance>
       <ray_above>10.0</ray_above>
       <ray_below>20.0</ray_below>

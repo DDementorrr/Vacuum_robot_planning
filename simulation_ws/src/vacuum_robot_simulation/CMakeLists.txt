@@ -65,6 +65,8 @@ install(TARGETS adhesion_force_plugin surface_following_plugin direct_kinematic_
   RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 install(PROGRAMS
+  scripts/validate_surface_lio.py
+  scripts/rover_surface_scan.py
   scripts/rover_wasd_control.py
   scripts/rover_direct_wasd.py
   scripts/rover_pose_scan.py

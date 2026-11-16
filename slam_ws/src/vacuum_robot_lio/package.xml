@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>vacuum_robot_lio</name><version>0.1.0</version>
+  <description>可迁移的六自由度 LIO 启动与机体位姿接口</description>
+  <maintainer email="ww@localhost.local">ww</maintainer><license>BSD-3-Clause</license>
+  <buildtool_depend>catkin</buildtool_depend>
+  <depend>rospy</depend><depend>nav_msgs</depend><depend>geometry_msgs</depend>
+  <depend>std_msgs</depend><depend>tf</depend>
+  <depend>roscpp</depend><depend>sensor_msgs</depend><depend>pcl_ros</depend><depend>pcl_conversions</depend>
+  <exec_depend>python3-numpy</exec_depend><exec_depend>point_lio</exec_depend>
+  <exec_depend>fast_lio</exec_depend><exec_depend>livox_ros_driver2</exec_depend>
+</package>

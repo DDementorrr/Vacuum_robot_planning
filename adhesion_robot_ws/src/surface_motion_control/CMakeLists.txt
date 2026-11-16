@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.0.2)
+project(surface_motion_control)
+find_package(catkin REQUIRED COMPONENTS rospy geometry_msgs nav_msgs std_msgs std_srvs tf)
+catkin_package()
+catkin_install_python(PROGRAMS scripts/surface_tracker.py DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION})
+install(DIRECTORY launch DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION})

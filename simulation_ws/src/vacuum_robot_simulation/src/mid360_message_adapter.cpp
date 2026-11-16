@@ -15,6 +15,7 @@ class Mid360MessageAdapter {
     private_nh_.param<std::string>("pointcloud_topic", pointcloud_topic_,
                                    "/livox/lidar/pointcloud");
     private_nh_.param<std::string>("frame_id", frame_id_, "livox_frame");
+    private_nh_.param("instantaneous_scan", instantaneous_scan_, false);
 
     publisher_ = nh_.advertise<livox_ros_driver2::CustomMsg>(output_topic_, 5);
     pointcloud_publisher_ = nh_.advertise<sensor_msgs::PointCloud2>(pointcloud_topic_, 5);
@@ -28,14 +29,14 @@ class Mid360MessageAdapter {
     livox_ros_driver2::CustomMsg output;
     output.header = input->header;
     output.header.frame_id = frame_id_;
-    output.timebase = input->timebase;
+    output.timebase = instantaneous_scan_ ? input->header.stamp.toNSec() : input->timebase;
     output.lidar_id = input->lidar_id;
     output.rsvd = input->rsvd;
     output.points.reserve(input->points.size());
 
     for (const auto& source : input->points) {
       livox_ros_driver2::CustomPoint point;
-      point.offset_time = source.offset_time;
+      point.offset_time = instantaneous_scan_ ? 0 : source.offset_time;
       point.x = source.x;
       point.y = source.y;
       point.z = source.z;
@@ -86,6 +87,7 @@ class Mid360MessageAdapter {
   std::string output_topic_;
   std::string pointcloud_topic_;
   std::string frame_id_;
+  bool instantaneous_scan_{false};
 };
 
 int main(int argc, char** argv) {

@@ -23,6 +23,9 @@
   <depend>std_msgs</depend>
   <depend>std_srvs</depend>
   <depend>tf</depend>
+  <exec_depend>vacuum_robot_data_collection</exec_depend>
+  <exec_depend>vacuum_robot_lio</exec_depend>
+  <exec_depend>surface_motion_control</exec_depend>
 
   <export>
     <gazebo_ros gazebo_model_path="${prefix}/models"/>

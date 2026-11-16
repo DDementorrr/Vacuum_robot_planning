@@ -1,0 +1,25 @@
+<launch>
+  <arg name="backend" default="pointlio"/>
+  <arg name="profile" default="real"/>
+  <arg name="driver" default="$(eval arg('profile') == 'real')"/>
+  <arg name="sim_initial_alignment" default="false"/>
+  <arg name="map_correction" default="false"/>
+  <arg name="extrinsics" default="$(find vacuum_robot_lio)/config/extrinsics_$(arg profile).yaml"/>
+  <arg name="output_path" default="$(env HOME)/vacuum_robot_data/$(anon surface_registered).pcd"/>
+  <arg name="record" default="false"/>
+  <arg name="bag_prefix" default="$(env HOME)/vacuum_robot_data/surface"/>
+  <include file="$(find vacuum_robot_lio)/launch/lio.launch">
+    <arg name="backend" value="$(arg backend)"/><arg name="profile" value="$(arg profile)"/>
+    <arg name="driver" value="$(arg driver)"/>
+    <arg name="extrinsics" value="$(arg extrinsics)"/>
+    <arg name="sim_initial_alignment" value="$(arg sim_initial_alignment)"/>
+    <arg name="map_correction" value="$(arg map_correction)"/>
+  </include>
+  <node pkg="vacuum_robot_data_collection" type="registered_cloud_collector" name="registered_cloud_collector" output="screen">
+    <param name="input_topic" value="/lio/cloud_registered"/>
+    <param name="quality_topic" value="/lio/valid"/>
+    <param name="output_path" value="$(arg output_path)"/>
+  </node>
+  <node if="$(arg record)" pkg="rosbag" type="record" name="surface_raw_bag"
+        args="-o $(arg bag_prefix) /livox/lidar /livox/lidar/pointcloud /livox/imu /lio/raw_odom /lio/odom /lio/cloud_registered /lio/valid /localization/odom /localization/valid /localization/map_alignment /localization/map_valid /tf /tf_static /clock"/>
+</launch>

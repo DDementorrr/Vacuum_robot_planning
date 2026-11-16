@@ -24,6 +24,9 @@ struct Options {
   FitParameters fit;
   PreprocessParameters preprocess;
   MeshParameters mesh;
+  Eigen::Vector3d axis_hint{Eigen::Vector3d::Zero()};
+  Eigen::Vector3d origin_hint{Eigen::Vector3d::Zero()};
+  bool has_origin_hint{false};
 };
 
 void usage(const char* program) {
@@ -42,6 +45,8 @@ void usage(const char* program) {
       << "  --mesh-resolution INTEGER       STL 输出分辨率\n"
       << "  --patch-overlap-degrees VALUE   双 patch 重叠角度\n"
       << "PCD 选项:\n"
+      << "  --axis-hint X Y Z               已知轴向，短环带不宜用最大 PCA 轴\n"
+      << "  --axis-origin X Y Z             已知轴线上参考点，使用输入 PCD 坐标\n"
       << "  --crop XMIN XMAX YMIN YMAX ZMIN ZMAX\n"
       << "  --voxel VALUE                   体素边长，0 表示不降采样\n"
       << "  --sor-mean-k INTEGER             统计滤波邻居数，0 表示关闭\n"
@@ -82,6 +87,13 @@ Options parse(int argc, char** argv) {
     if (argument == "--help" || argument == "-h") {
       usage(argv[0]);
       std::exit(0);
+    } else if (argument == "--axis-hint") {
+      for (int k = 0; k < 3; ++k) options.axis_hint[k] = std::stod(value(argc, argv, index));
+      if (!options.axis_hint.allFinite() || options.axis_hint.norm() < 1e-9) throw std::runtime_error("axis-hint 必须是有限非零向量");
+    } else if (argument == "--axis-origin") {
+      for (int k = 0; k < 3; ++k) options.origin_hint[k] = std::stod(value(argc, argv, index));
+      options.has_origin_hint = true;
+      if (!options.origin_hint.allFinite()) throw std::runtime_error("axis-origin 必须有限");
     } else if (argument == "--input") {
       options.input = value(argc, argv, index);
     } else if (argument == "--input-type") {
@@ -191,6 +203,12 @@ int main(int argc, char** argv) {
           options.input, output_dir, options.mesh);
     }
 
+    if (options.axis_hint.norm() > 0 || options.has_origin_hint) {
+      if (options.input_type != "pcd") throw std::runtime_error("axis-hint/axis-origin 当前仅适用于 PCD，mesh 保持原端面筛选规则");
+      prepared.pca.axis_hint = options.axis_hint;
+      prepared.pca.origin_hint = options.origin_hint;
+      prepared.pca.has_origin_hint = options.has_origin_hint;
+    }
     std::vector<PatchInput> patches;
     if (options.closed_side) {
       patches = surface_fitting_adapter::splitClosedSide(

@@ -1,0 +1,46 @@
+<launch>
+  <arg name="backend" default="pointlio"/>
+  <arg name="profile" default="real"/>
+  <arg name="driver" default="$(eval arg('profile') == 'real')"/>
+  <arg name="extrinsics" default="$(find vacuum_robot_lio)/config/extrinsics_$(arg profile).yaml"/>
+  <arg name="sim_initial_alignment" default="false"/>
+  <arg name="map_correction" default="false"/>
+  <include if="$(arg driver)" file="$(find livox_ros_driver2)/launch_ROS1/msg_MID360.launch"/>
+  <group if="$(eval arg('backend') == 'pointlio')">
+    <node pkg="point_lio" type="pointlio_mapping" name="lio_point" output="screen" required="true">
+      <rosparam command="load" file="$(find point_lio)/config/mid360.yaml"/>
+      <rosparam if="$(eval arg('profile') == 'sim')" command="load" file="$(find point_lio)/config/mid360_sim.yaml"/>
+      <param if="$(eval arg('profile') == 'sim')" name="common/imu_topic" value="/livox/imu"/>
+      <param if="$(eval arg('profile') == 'sim')" name="mapping/imu_time_inte" value="0.01"/>
+      <param if="$(eval arg('profile') == 'sim')" name="preprocess/blind" value="0.15"/>
+      <param name="use_imu_as_input" value="true"/>
+      <param name="prop_at_freq_of_imu" value="true"/>
+      <param name="check_satu" value="true"/>
+      <param name="init_map_size" value="10"/>
+      <param name="point_filter_num" value="1"/>
+      <param name="space_down_sample" value="true"/>
+      <param name="filter_size_surf" value="0.15"/>
+      <param name="filter_size_map" value="0.15"/>
+      <param name="runtime_pos_log_enable" value="false"/>
+      <remap from="/aft_mapped_to_init" to="/lio/raw_odom"/>
+      <remap from="/cloud_registered" to="/lio/cloud_registered"/>
+      <remap from="/cloud_registered_body" to="/lio/cloud_body"/>
+    </node>
+  </group>
+  <group if="$(eval arg('backend') == 'fastlio')" ns="lio_fast">
+    <rosparam command="load" file="$(find vacuum_robot_lio)/config/fastlio_real.yaml"/>
+    <rosparam if="$(eval arg('profile') == 'sim')" command="load" file="$(find vacuum_robot_lio)/config/fastlio_sim.yaml"/>
+    <node pkg="fast_lio" type="fastlio_mapping" name="mapping" output="screen" required="true">
+      <remap from="/Odometry" to="/lio/raw_odom"/>
+      <remap from="/cloud_registered" to="/lio/cloud_registered"/>
+      <remap from="/cloud_registered_body" to="/lio/cloud_body"/>
+    </node>
+  </group>
+  <node pkg="vacuum_robot_lio" type="lio_pose_bridge.py" name="lio_pose_bridge" output="screen" required="true">
+    <rosparam command="load" file="$(arg extrinsics)"/>
+    <param name="backend" value="$(arg backend)"/>
+    <param name="profile" value="$(arg profile)"/>
+    <param name="sim_initial_alignment" value="$(arg sim_initial_alignment)"/>
+    <param name="map_correction" value="$(arg map_correction)"/>
+  </node>
+</launch>

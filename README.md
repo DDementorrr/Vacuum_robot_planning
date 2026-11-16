@@ -4,17 +4,21 @@
 当前开发环境为 Ubuntu 20.04、ROS Noetic 和 Gazebo Classic；仿真与 Jetson Xavier NX
 实机共享点云采集和离线规划接口。
 
+正式流程为 **首轮手操建图，离线验收和轨迹规划，第二轮固定地图定位与检测跟踪**。
+不要求首轮同时完成自主规划和跟踪。定位地图保留稳定环境结构，叶片任务点云独立
+清理后拟合；详见[两轮检测流程](docs/说明文档/Phase6_先建图后二轮检测流程.md)。
+
 ## 当前阶段
 
 | 阶段 | 目标 | 当前实现 |
 | --- | --- | --- |
 | Phase 1 | MID360 与叶片仿真 | Gazebo Classic、MID360 消息适配、叶片世界 |
-| Phase 2 | 点云采集 | 静态模型三维 Pose 扫描、真值 TF 原始 PCD 保存 |
+| Phase 2 | 点云采集 | 保留定点扫描，新增全法向理想贴附扫描与 LIO 注册采集 |
 | Phase 3 | 点云预处理与曲面拟合 | adapter 的自动冗余剔除、ROI、滤波、PCA、MLS、GP3、NURBS |
 | Phase 4 | 闭合侧面与 UV 规范化 | 两个重叠开放 patch、UV 正反向映射 |
 | Phase 5 | 曲面坐标与覆盖轨迹 | `(s,theta)` 蛇形覆盖、接缝混合、机体外参和定周期离散 |
-| Phase 6 | LIO 曲面定位 | 待实现 `surface <- map <- base_link`、漂移监测和重定位 |
-| Phase 7 | 底盘控制接口 | PX4/ROS 或独立差速控制链按实机接口恢复 |
+| Phase 6 | LIO 曲面定位 | 双后端与完整外参桥已接入；全周精度、退化处理及实机仍需验收 |
+| Phase 7 | 底盘控制接口 | 新增独立曲面几何跟踪基线；实际履带驱动按实机接口恢复 |
 | Phase 8-10 | NMPC、LESO、吸附协同与系统验证 | 按科研总纲分阶段实现 |
 
 默认采集链路不启动 PX4。PX4/MAVROS Rover 属于 Phase 7 的封存链路，恢复前必须完成
@@ -25,7 +29,8 @@
 ```text
 Vacuum_robot_planning/
 |-- adhesion_robot_ws/        # 实机控制与机器人应用
-|-- slam_ws/                  # Point-LIO、Livox 驱动、实机采集器
+|-- slam_ws/                  # 双 LIO、Livox 驱动、实机采集器
+|   `-- third_party/FAST_LIO/ # SLAM 内固定提交的上游定位子模块
 |-- simulation_ws/            # MID360、Rover、Gazebo 仿真集成
 |-- surface_fitting/          # 上游 NURBS/UV Git 子模块
 |-- surface_fitting_adapter/  # 项目适配与功能补充层
@@ -43,6 +48,13 @@ Vacuum_robot_planning/
 
 | 场景 | 命令 | 主要参数 |
 | --- | --- | --- |
+| 构建双 LIO 与贴附闭环 | `./scripts/build_surface_lio.bash` | 含子模块初始化与三个 catkin 工作空间 |
+| 曲面贴附采集 | `roslaunch vacuum_robot_simulation surface_lio_collection.launch` | `backend:=fastlio gui:=false rviz:=true output_path:=绝对路径` |
+| 曲面连续扫描 | `rosrun vacuum_robot_simulation rover_surface_scan.py` | `--speed 0.08 --duration 180 --settle 15` |
+| 实机双 LIO 采集 | `roslaunch vacuum_robot_data_collection surface_collection.launch` | `backend:=pointlio profile:=real record:=true output_path:=绝对路径` |
+| 曲面几何闭环 | `roslaunch surface_motion_control track.launch` | `trajectory_csv:=绝对路径 command_topic:=/simulation/rover_surface/cmd_vel`；先核对配准，再调用 `~enable` |
+| 固定地图闭环仿真 | `roslaunch vacuum_robot_simulation surface_tracking.launch` | `trajectory_csv:=绝对路径 reference_pcd:=世界系参考地图 enabled:=false`；需额外 source 应用工作空间 |
+| PCD 批次生成轨迹 | `python3 scripts/pcd_to_surface_trajectory.py --help` | 显式 ROI、外参、输出新目录和质量门限 |
 | 构建采集环境 | `./scripts/build_collection_env.bash` | `BUILD_JOBS=2` |
 | 加载采集环境 | `source scripts/setup_collection_env.bash` | 无 |
 | 启动叶根采集 | `roslaunch vacuum_robot_simulation phase2_blade_root_surface_collection.launch` | `gui:=true rviz:=true collect:=true pcd_path:=绝对路径` |
@@ -54,6 +66,13 @@ Vacuum_robot_planning/
 | 构建轨迹规划器 | `./scripts/build_surface_trajectory_planner.bash` | `BUILD_JOBS` |
 | 生成叶根覆盖轨迹 | `surface_trajectory_planner/build/surface_trajectory_generate --config surface_trajectory_planner/config/blade_root_baseline.cfg` | `axial_spacing`、`ring_count`、`speed`、`sample_period` |
 | 发布离散参考轨迹 | `roslaunch surface_trajectory_bridge publish_surface_trajectory.launch` | `trajectory_csv`、`publish_rate`、`time_scale`、`loop` |
+
+新链路的完整命令及验收边界见 [Phase 6](docs/说明文档/Phase6_LIO选型与曲面重建使用说明.md)
+与 [Phase 7](docs/说明文档/Phase7_曲面贴附仿真与闭环跟踪.md)。实机 Point-LIO 默认入口
+保留；FAST-LIO 确为官方子模块，不是空壳实现。无地图纯 LIO 全周扫描精度尚未通过，
+固定地图配准不等于未知曲面建图已经完成。
+本轮固定地图闭环同样发生错误配准并停车，尚不能用于实机自主控制；定量证据见
+[曲面 LIO 与闭环验证报告](docs/实验报告/2026-09-07_曲面LIO与闭环验证报告.md)。
 
 ### PCD 拟合
 

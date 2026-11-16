@@ -9,11 +9,12 @@ find_package(catkin REQUIRED COMPONENTS
   roscpp
   sensor_msgs
   std_srvs
+  std_msgs
 )
 find_package(PCL REQUIRED COMPONENTS common filters io)
 find_package(Boost REQUIRED COMPONENTS filesystem system)
 
-catkin_package(CATKIN_DEPENDS pcl_conversions roscpp sensor_msgs std_srvs)
+catkin_package(CATKIN_DEPENDS pcl_conversions roscpp sensor_msgs std_srvs std_msgs)
 
 include_directories(${catkin_INCLUDE_DIRS} ${PCL_INCLUDE_DIRS})
 add_definitions(${PCL_DEFINITIONS})

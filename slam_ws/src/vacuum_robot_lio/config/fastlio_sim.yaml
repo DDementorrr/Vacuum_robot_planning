@@ -1,0 +1,9 @@
+common:
+  lid_topic: /livox/lidar/pointcloud
+preprocess:
+  # 官方 MARSIM 路径适配整帧瞬时 XYZI，实机仍用 CustomMsg。
+  lidar_type: 4
+mapping:
+  # base_link IMU <- livox_frame，与仿真 SDF 一致。
+  extrinsic_T: [0.011, 0.02329, 0.4]
+  extrinsic_R: [0.7071067811865476, 0, 0.7071067811865476, 0, 1, 0, -0.7071067811865476, 0, 0.7071067811865476]

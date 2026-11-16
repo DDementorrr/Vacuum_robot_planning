@@ -68,8 +68,12 @@ struct PcaFrame {
   Eigen::Vector3d centroid{Eigen::Vector3d::Zero()};
   Eigen::Vector3d eigenvalues{Eigen::Vector3d::Zero()};
   Eigen::Matrix3d eigenvectors{Eigen::Matrix3d::Identity()};
+  Eigen::Vector3d axis_hint{Eigen::Vector3d::Zero()};
+  Eigen::Vector3d origin_hint{Eigen::Vector3d::Zero()};
+  bool has_origin_hint{false};
 
-  Eigen::Vector3d axis() const { return eigenvectors.col(2); }
+  Eigen::Vector3d axis() const { return axis_hint.norm() > 0 ? axis_hint.normalized() : Eigen::Vector3d(eigenvectors.col(2)); }
+  Eigen::Vector3d origin() const { return has_origin_hint ? origin_hint : centroid; }
 };
 
 struct PreparedCloud {

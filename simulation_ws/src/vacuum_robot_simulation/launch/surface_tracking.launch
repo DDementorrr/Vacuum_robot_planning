@@ -1,0 +1,22 @@
+<launch>
+  <arg name="trajectory_csv"/>
+  <arg name="reference_pcd"/>
+  <arg name="output_path" default="$(env HOME)/vacuum_robot_data/$(anon surface_tracking).pcd"/>
+  <arg name="backend" default="fastlio"/>
+  <arg name="gui" default="false"/>
+  <arg name="rviz" default="true"/>
+  <arg name="enabled" default="false"/>
+  <arg name="speed" default="0.08"/>
+  <arg name="path_translation" default="[0.0, -2.65, 1.5]"/>
+  <include file="$(find vacuum_robot_simulation)/launch/surface_lio_collection.launch">
+    <arg name="reference_pcd" value="$(arg reference_pcd)"/><arg name="backend" value="$(arg backend)"/>
+    <arg name="output_path" value="$(arg output_path)"/>
+    <arg name="gui" value="$(arg gui)"/><arg name="rviz" value="$(arg rviz)"/>
+  </include>
+  <include file="$(find surface_motion_control)/launch/track.launch">
+    <arg name="trajectory_csv" value="$(arg trajectory_csv)"/>
+    <arg name="command_topic" value="/simulation/rover_surface/cmd_vel"/>
+    <arg name="enabled" value="$(arg enabled)"/><arg name="speed" value="$(arg speed)"/>
+    <arg name="path_translation" value="$(arg path_translation)"/>
+  </include>
+</launch>

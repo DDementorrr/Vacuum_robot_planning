@@ -183,6 +183,7 @@ double angularDistance(double first, double second) {
 Eigen::Vector3d radialBasis(const PcaFrame& pca, int column) {
   Eigen::Vector3d basis = pca.eigenvectors.col(column);
   basis -= basis.dot(pca.axis()) * pca.axis();
+  if (basis.norm() < 1e-8) basis = pca.axis().unitOrthogonal();
   return basis.normalized();
 }
 
@@ -738,7 +739,7 @@ std::vector<PatchInput> splitClosedSide(const PreparedCloud& input,
   patches[0].trim_enabled = true;
   patches[1].trim_enabled = true;
   for (auto& patch : patches) {
-    patch.trim_origin = input.pca.centroid;
+    patch.trim_origin = input.pca.origin();
     patch.trim_axis = axis;
     patch.trim_basis_u = basis_u;
     patch.trim_basis_v = basis_v;
@@ -750,8 +751,8 @@ std::vector<PatchInput> splitClosedSide(const PreparedCloud& input,
   patches[1].trim_center_dir = -basis_u;
   for (const auto& point : *input.cloud) {
     const Eigen::Vector3d value(point.x, point.y, point.z);
-    const Eigen::Vector3d radial = value - input.pca.centroid -
-                                   (value - input.pca.centroid).dot(axis) * axis;
+    const Eigen::Vector3d radial = value - input.pca.origin() -
+                                   (value - input.pca.origin()).dot(axis) * axis;
     const double angle = std::atan2(radial.dot(basis_v), radial.dot(basis_u));
     const bool in_patch_0 = angularDistance(angle, 0.0) <= fit_half_width;
     const bool in_patch_1 = angularDistance(angle, kPi) <= fit_half_width;
@@ -831,8 +832,12 @@ void writeRunMetrics(const std::string& input,
        << "\n  cropped: " << prepared.cropped_points
        << "\n  filtered: " << prepared.filtered_points
        << "\n  smoothed: " << prepared.smoothed_points << "\n"
-       << "pca_axis: [" << prepared.pca.axis().x() << ", " << prepared.pca.axis().y()
-       << ", " << prepared.pca.axis().z() << "]\n"
+       << "pca_axis: [" << prepared.pca.eigenvectors(0,2) << ", " << prepared.pca.eigenvectors(1,2)
+       << ", " << prepared.pca.eigenvectors(2,2) << "]\n"
+       << "surface_axis: [" << prepared.pca.axis().x() << ", " << prepared.pca.axis().y() << ", " << prepared.pca.axis().z() << "]\n"
+       << "surface_origin: [" << prepared.pca.origin().x() << ", " << prepared.pca.origin().y() << ", " << prepared.pca.origin().z() << "]\n"
+       << "surface_axis_source: " << (prepared.pca.axis_hint.norm() > 0 ? "explicit_hint" : "pca") << "\n"
+       << "patch_0_center_direction: [" << results.front().trim_center_dir.x() << ", " << results.front().trim_center_dir.y() << ", " << results.front().trim_center_dir.z() << "]\n"
        << "fit:\n  interior_smoothness: " << fit_parameters.interior_smoothness
        << "\n  interior_weight: " << fit_parameters.interior_weight
        << "\n  boundary_smoothness: " << fit_parameters.boundary_smoothness
@@ -883,7 +888,7 @@ void writeRunMetrics(const std::string& input,
   report << "\nPatch 间稠密采样的近似接缝 RMS 误差：`" << seam_rms
          << " m`，最大误差：`" << seam_max << " m`。该指标用于比较两个 patch "
          << "在重叠区域附近的一致性，不代表已经完成拓扑焊接。\n\n"
-         << "PCA 主轴：`[" << prepared.pca.axis().x() << ", " << prepared.pca.axis().y()
+         << "采用的曲面轴（可能由显式先验给定，详见指标文件）：`[" << prepared.pca.axis().x() << ", " << prepared.pca.axis().y()
          << ", " << prepared.pca.axis().z() << "]`。这里的 patch 误差是输入采样点到 "
          << "NURBS 规则 UV 栅格的近似最近距离，不等同于 CAD 误差。\n";
 }

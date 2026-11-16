@@ -1,0 +1,37 @@
+Panels:
+  - Class: rviz/Displays
+    Name: 显示
+Visualization Manager:
+  Class: ""
+  Global Options:
+    Fixed Frame: world
+    Background Color: 35; 35; 35
+  Displays:
+    - Class: rviz/Grid
+      Name: 网格
+      Enabled: true
+    - Class: rviz/PointCloud2
+      Name: LIO注册点云
+      Enabled: true
+      Topic: /lio/cloud_registered
+      Queue Size: 10
+      Size (m): 0.025
+      Style: Points
+      Color Transformer: AxisColor
+      Decay Time: 20
+    - Class: rviz/Path
+      Name: 参考轨迹
+      Enabled: true
+      Topic: /surface_tracker/path
+      Color: 255; 110; 50
+    - Class: rviz/Axes
+      Name: 坐标轴
+      Enabled: true
+      Reference Frame: world
+  Views:
+    Current:
+      Class: rviz/Orbit
+      Distance: 16
+      Focal Point: {X: 2, Y: 0, Z: 4}
+      Pitch: 0.4
+      Yaw: 0.8

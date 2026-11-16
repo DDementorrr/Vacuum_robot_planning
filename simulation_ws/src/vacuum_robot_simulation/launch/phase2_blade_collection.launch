@@ -13,6 +13,8 @@
   <arg name="use_message_time" default="true"/>
   <arg name="allow_latest_tf_fallback" default="false"/>
   <arg name="tf_wait_timeout" default="0.02"/>
+  <arg name="instantaneous_scan" default="false"/>
+  <arg name="collection_frame" default="odom"/>
   <arg name="world" default="$(find vacuum_robot_simulation)/worlds/blade_collection.world"/>
   <arg name="model_file" default="$(find vacuum_robot_simulation)/models/r1_rover_mid360_drive/model.sdf"/>
   <arg name="model_name" default="r1_rover_mid360_drive"/>
@@ -36,14 +38,16 @@
         args="-sdf -file $(arg model_file) -model $(arg model_name) -x $(arg spawn_x) -y $(arg spawn_y) -z $(arg spawn_z) -R 0.0 -P 0.0 -Y $(arg spawn_yaw)"/>
 
   <node pkg="vacuum_robot_simulation" type="mid360_message_adapter"
-        name="mid360_message_adapter" output="screen"/>
+        name="mid360_message_adapter" output="screen">
+    <param name="instantaneous_scan" value="$(arg instantaneous_scan)"/>
+  </node>
   <node pkg="tf" type="static_transform_publisher" name="base_to_mid360_tf"
         args="0.011 0.02329 0.4 0 0.78539816339 0 base_link livox_frame 100"/>
 
   <node if="$(arg collect)" pkg="vacuum_robot_simulation"
         type="raw_cloud_collector" name="raw_cloud_collector" output="screen">
     <param name="input_topic" value="/livox/lidar/pointcloud"/>
-    <param name="target_frame" value="odom"/>
+    <param name="target_frame" value="$(arg collection_frame)"/>
     <param name="output_path" value="$(arg pcd_path)"/>
     <param name="autosave_on_shutdown" value="true"/>
     <param name="use_message_time" value="$(arg use_message_time)"/>

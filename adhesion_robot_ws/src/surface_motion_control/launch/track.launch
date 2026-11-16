@@ -1,0 +1,19 @@
+<launch>
+  <arg name="trajectory_csv"/>
+  <arg name="command_topic" default="/robot/cmd_vel"/>
+  <arg name="enabled" default="false"/>
+  <arg name="start_index" default="0"/>
+  <arg name="path_translation" default="[0.0, 0.0, 0.0]"/>
+  <arg name="path_rpy" default="[0.0, 0.0, 0.0]"/>
+  <arg name="speed" default="0.08"/>
+  <arg name="lookahead" default="0.25"/>
+  <node pkg="surface_motion_control" type="surface_tracker.py" name="surface_tracker" output="screen" required="true">
+    <param name="trajectory_csv" value="$(arg trajectory_csv)"/>
+    <param name="command_topic" value="$(arg command_topic)"/>
+    <param name="enabled" value="$(arg enabled)"/><param name="start_index" value="$(arg start_index)"/>
+    <param name="speed" value="$(arg speed)"/>
+    <param name="lookahead" value="$(arg lookahead)"/>
+    <rosparam param="path_translation" subst_value="true">$(arg path_translation)</rosparam>
+    <rosparam param="path_rpy" subst_value="true">$(arg path_rpy)</rosparam>
+  </node>
+</launch>

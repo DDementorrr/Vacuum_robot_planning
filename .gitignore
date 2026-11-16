@@ -26,6 +26,14 @@ data/**/uv_scan_path.csv
 data/**/trajectory_*.csv
 data/**/surface_frame.yaml
 data/**/轨迹生成验证报告.md
+# Per-run generated diagnostics; reviewed results belong in docs/.
+data/**/pipeline_manifest.json
+data/**/trajectory.cfg
+data/**/fit_metrics.yaml
+data/**/拟合实验报告.md
+data/**/mesh_sampling_report.md
+data/**/cloud_cleanup_report.md
+data/phase6/
 
 # Standalone surface fitting build products
 surface_fitting/build*/
